@@ -79,7 +79,7 @@ Dokumentasi FoodPick terbagi ke dalam 5 dokumen spesifikasi mendalam:
    - Logika backend `AddToCartAction` dengan auto-reset nampan lama.
 5. **[05. Spesifikasi Desain UI/UX & Wireframe Layar](file:///Users/macbookair/Documents/website/ecommerce/ecommerce-bizmate/docs/planning/foodpick/05-spesifikasi-tampilan-ui-ux.md)**
    - Wireframe Halaman Etalase Resto, Modal Kustomisasi Topping & Level Pedas Dinamis.
-   - Wireframe Toast / Dialog Notifikasi Reset Otomatis Nampan Beda Resto.
+   - Wireframe Toast / Dialog Notifikasi Reset Otomatis Keranjang Beda Resto.
    - Checkout Slot Jam, Smart Delivery Fallback, dan Pembayaran Dinamis Per Resto.
    - Layar Monitor Dapur (KDS), Dispatch Kurir Resto, dan Layar Profil Resto.
 

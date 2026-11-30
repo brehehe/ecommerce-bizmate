@@ -65,8 +65,12 @@
             (page.props as any).googleLoginEnabled ??
             false,
     );
-    const hasStorefrontOAuth = $derived(isPadelgigsLoginEnabled || isGoogleLoginEnabled);
-    const bothStorefrontOAuth = $derived(isPadelgigsLoginEnabled && isGoogleLoginEnabled);
+    const hasStorefrontOAuth = $derived(
+        isPadelgigsLoginEnabled || isGoogleLoginEnabled,
+    );
+    const bothStorefrontOAuth = $derived(
+        isPadelgigsLoginEnabled && isGoogleLoginEnabled,
+    );
     const isCheckoutWithoutLogin = $derived(
         Boolean(
             (page.props as any).app_config?.is_checkout_without_login ??
@@ -78,9 +82,9 @@
     const showCheckoutSettings = $derived(
         Boolean(
             (page.props as any).app_config?.show_checkout_settings ??
-                (page.props as any).settings?.show_checkout_settings ??
-                (page.props as any).show_checkout_settings ??
-                true,
+            (page.props as any).settings?.show_checkout_settings ??
+            (page.props as any).show_checkout_settings ??
+            true,
         ),
     );
     const isFoodPick = $derived(
@@ -91,7 +95,9 @@
             false,
     );
     const isCartVisible = $derived(
-        isFoodPick || showCheckoutSettings || (!isSellerEnabled && !auth?.is_seller)
+        isFoodPick ||
+            showCheckoutSettings ||
+            (!isSellerEnabled && !auth?.is_seller),
     );
     const activePath = $derived((page.url || '').split('?')[0] || '/');
 
@@ -1758,7 +1764,10 @@
                                 <i class="ti ti-shopping-bag"></i>
                             </div>
                         {/if}
-                        <span class="font-outfit font-black text-xl text-white tracking-tight">{storeName}</span>
+                        <span
+                            class="font-outfit font-black text-xl text-white tracking-tight"
+                            >{storeName}</span
+                        >
                     </Link>
                 </div>
 
@@ -1770,195 +1779,204 @@
                         onkeydown={handleSuggestionKeydown}
                         data-search-container="true"
                     >
-                    <form onsubmit={handleSearch}>
-                        <div
-                            class="relative flex items-center bg-white/20 hover:bg-white/25 focus-within:bg-white/25 border border-white/30 rounded-xl transition shadow-xs"
-                        >
-                            <input
-                                type="text"
-                                bind:value={searchQuery}
-                                placeholder={isFoodPick ? "Cari menu atau resto favorit..." : "Cari produk, brand, kategori..."}
-                                oninput={handleSearchInput}
-                                onfocus={() => {
-                                    if (searchQuery.length >= 2)
-                                        showSuggestions = true;
-                                }}
-                                class="w-full pl-4 pr-10 py-2 text-sm bg-transparent text-white placeholder-white/70 focus:outline-none"
-                                autocomplete="off"
-                            />
-                            <button
-                                type="submit"
-                                aria-label="Search"
-                                class="absolute right-3 text-white/90 hover:text-white transition flex items-center justify-center p-1"
+                        <form onsubmit={handleSearch}>
+                            <div
+                                class="relative flex items-center bg-white/20 hover:bg-white/25 focus-within:bg-white/25 border border-white/30 rounded-xl transition shadow-xs"
                             >
-                                <i class="ti ti-search text-xl"></i>
-                            </button>
-                        </div>
-                    </form>
-
-                    <!-- Suggestion Dropdown (desktop) -->
-                    {#if showSuggestions && searchQuery.length >= 2}
-                        <!-- svelte-ignore a11y_no_static_element_interactions -->
-                        <div
-                            class="absolute top-full left-0 right-0 mt-1 bg-white rounded-xl shadow-xl border border-slate-200/90 z-[200] overflow-hidden text-slate-800"
-                            onmousedown={(e) => e.preventDefault()}
-                        >
-                            {#if suggestionsLoading}
-                                <div class="p-3 space-y-2">
-                                    {#each Array(3) as _}
-                                        <div
-                                            class="flex items-center gap-3 animate-pulse"
-                                        >
-                                            <div
-                                                class="w-9 h-9 bg-slate-100 rounded shrink-0"
-                                            ></div>
-                                            <div class="flex-1 space-y-1">
-                                                <div
-                                                    class="h-3.5 bg-slate-100 rounded w-2/3"
-                                                ></div>
-                                                <div
-                                                    class="h-2.5 bg-slate-100 rounded w-1/3"
-                                                ></div>
-                                            </div>
-                                        </div>
-                                    {/each}
-                                </div>
-                            {:else if !hasSuggestions}
-                                <div
-                                    class="px-4 py-5 text-center text-xs text-slate-500"
-                                >
-                                    Tidak ada hasil untuk "<span
-                                        class="font-semibold text-slate-700"
-                                        >{searchQuery}</span
-                                    >"
-                                </div>
-                            {:else}
-                                <div
-                                    class="max-h-[400px] overflow-y-auto divide-y divide-slate-100"
-                                >
-                                    <!-- Brand suggestions -->
-                                    {#if searchSuggestions.brands.length > 0}
-                                        <div class="py-1">
-                                            <div
-                                                class="px-3 py-1 text-[11px] font-semibold text-slate-400"
-                                            >
-                                                Brand
-                                            </div>
-                                            {#each searchSuggestions.brands as brand}
-                                                <button
-                                                    type="button"
-                                                    onclick={() =>
-                                                        goToBrand(brand.slug)}
-                                                    class="w-full flex items-center justify-between px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
-                                                >
-                                                    <span
-                                                        class="font-medium text-slate-800"
-                                                        >{brand.name}</span
-                                                    >
-                                                    <span
-                                                        class="text-[11px] text-slate-400"
-                                                        >Brand</span
-                                                    >
-                                                </button>
-                                            {/each}
-                                        </div>
-                                    {/if}
-
-                                    <!-- Category suggestions -->
-                                    {#if searchSuggestions.categories.length > 0}
-                                        <div class="py-1">
-                                            <div
-                                                class="px-3 py-1 text-[11px] font-semibold text-slate-400"
-                                            >
-                                                Kategori
-                                            </div>
-                                            {#each searchSuggestions.categories as cat}
-                                                <button
-                                                    type="button"
-                                                    onclick={() =>
-                                                        goToCategory(cat.slug)}
-                                                    class="w-full flex items-center justify-between px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
-                                                >
-                                                    <span
-                                                        class="font-medium text-slate-800"
-                                                        >{cat.name}</span
-                                                    >
-                                                    <span
-                                                        class="text-[11px] text-slate-400"
-                                                        >Kategori</span
-                                                    >
-                                                </button>
-                                            {/each}
-                                        </div>
-                                    {/if}
-
-                                    <!-- Product suggestions -->
-                                    {#if searchSuggestions.products.length > 0}
-                                        <div class="py-1">
-                                            <div
-                                                class="px-3 py-1 text-[11px] font-semibold text-slate-400"
-                                            >
-                                                Produk
-                                            </div>
-                                            {#each searchSuggestions.products as product}
-                                                <button
-                                                    type="button"
-                                                    onclick={() =>
-                                                        goToProduct(
-                                                            product.slug,
-                                                        )}
-                                                    class="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-slate-50 transition group"
-                                                >
-                                                    <img
-                                                        src={product.image}
-                                                        alt={product.name}
-                                                        class="w-9 h-9 rounded border border-slate-200/80 object-cover shrink-0"
-                                                        onerror={(e) => {
-                                                            (
-                                                                e.currentTarget as HTMLImageElement
-                                                            ).src =
-                                                                '/noimage/image.png';
-                                                        }}
-                                                    />
-                                                    <div class="flex-1 min-w-0">
-                                                        <p
-                                                            class="text-sm text-slate-800 font-medium truncate group-hover:text-blue-600 transition"
-                                                        >
-                                                            {product.name}
-                                                        </p>
-                                                        <p
-                                                            class="text-xs font-semibold text-rose-600 mt-0.5"
-                                                        >
-                                                            {formatPrice(
-                                                                product.price,
-                                                            )}
-                                                        </p>
-                                                    </div>
-                                                </button>
-                                            {/each}
-                                        </div>
-                                    {/if}
-                                </div>
-
-                                <!-- Footer -->
+                                <input
+                                    type="text"
+                                    bind:value={searchQuery}
+                                    placeholder={isFoodPick
+                                        ? 'Cari menu atau resto favorit...'
+                                        : 'Cari produk, brand, kategori...'}
+                                    oninput={handleSearchInput}
+                                    onfocus={() => {
+                                        if (searchQuery.length >= 2)
+                                            showSuggestions = true;
+                                    }}
+                                    class="w-full pl-4 pr-10 py-2 text-sm bg-transparent text-white placeholder-white/70 focus:outline-none"
+                                    autocomplete="off"
+                                />
                                 <button
-                                    type="button"
-                                    onclick={goToSearchAll}
-                                    class="w-full flex items-center gap-2 px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 border-t border-slate-100 transition text-left"
+                                    type="submit"
+                                    aria-label="Search"
+                                    class="absolute right-3 text-white/90 hover:text-white transition flex items-center justify-center p-1"
                                 >
-                                    <i
-                                        class="ti ti-search text-slate-400 text-sm"
-                                    ></i>
-                                    <span
-                                        >Cari "<strong class="text-slate-900"
-                                            >{searchQuery}</strong
-                                        >"</span
-                                    >
+                                    <i class="ti ti-search text-xl"></i>
                                 </button>
-                            {/if}
-                        </div>
-                    {/if}
-                </div>
+                            </div>
+                        </form>
+
+                        <!-- Suggestion Dropdown (desktop) -->
+                        {#if showSuggestions && searchQuery.length >= 2}
+                            <!-- svelte-ignore a11y_no_static_element_interactions -->
+                            <div
+                                class="absolute top-full left-0 right-0 mt-1 bg-white rounded-xl shadow-xl border border-slate-200/90 z-[200] overflow-hidden text-slate-800"
+                                onmousedown={(e) => e.preventDefault()}
+                            >
+                                {#if suggestionsLoading}
+                                    <div class="p-3 space-y-2">
+                                        {#each Array(3) as _}
+                                            <div
+                                                class="flex items-center gap-3 animate-pulse"
+                                            >
+                                                <div
+                                                    class="w-9 h-9 bg-slate-100 rounded shrink-0"
+                                                ></div>
+                                                <div class="flex-1 space-y-1">
+                                                    <div
+                                                        class="h-3.5 bg-slate-100 rounded w-2/3"
+                                                    ></div>
+                                                    <div
+                                                        class="h-2.5 bg-slate-100 rounded w-1/3"
+                                                    ></div>
+                                                </div>
+                                            </div>
+                                        {/each}
+                                    </div>
+                                {:else if !hasSuggestions}
+                                    <div
+                                        class="px-4 py-5 text-center text-xs text-slate-500"
+                                    >
+                                        Tidak ada hasil untuk "<span
+                                            class="font-semibold text-slate-700"
+                                            >{searchQuery}</span
+                                        >"
+                                    </div>
+                                {:else}
+                                    <div
+                                        class="max-h-[400px] overflow-y-auto divide-y divide-slate-100"
+                                    >
+                                        <!-- Brand suggestions -->
+                                        {#if searchSuggestions.brands.length > 0}
+                                            <div class="py-1">
+                                                <div
+                                                    class="px-3 py-1 text-[11px] font-semibold text-slate-400"
+                                                >
+                                                    Brand
+                                                </div>
+                                                {#each searchSuggestions.brands as brand}
+                                                    <button
+                                                        type="button"
+                                                        onclick={() =>
+                                                            goToBrand(
+                                                                brand.slug,
+                                                            )}
+                                                        class="w-full flex items-center justify-between px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
+                                                    >
+                                                        <span
+                                                            class="font-medium text-slate-800"
+                                                            >{brand.name}</span
+                                                        >
+                                                        <span
+                                                            class="text-[11px] text-slate-400"
+                                                            >Brand</span
+                                                        >
+                                                    </button>
+                                                {/each}
+                                            </div>
+                                        {/if}
+
+                                        <!-- Category suggestions -->
+                                        {#if searchSuggestions.categories.length > 0}
+                                            <div class="py-1">
+                                                <div
+                                                    class="px-3 py-1 text-[11px] font-semibold text-slate-400"
+                                                >
+                                                    Kategori
+                                                </div>
+                                                {#each searchSuggestions.categories as cat}
+                                                    <button
+                                                        type="button"
+                                                        onclick={() =>
+                                                            goToCategory(
+                                                                cat.slug,
+                                                            )}
+                                                        class="w-full flex items-center justify-between px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition"
+                                                    >
+                                                        <span
+                                                            class="font-medium text-slate-800"
+                                                            >{cat.name}</span
+                                                        >
+                                                        <span
+                                                            class="text-[11px] text-slate-400"
+                                                            >Kategori</span
+                                                        >
+                                                    </button>
+                                                {/each}
+                                            </div>
+                                        {/if}
+
+                                        <!-- Product suggestions -->
+                                        {#if searchSuggestions.products.length > 0}
+                                            <div class="py-1">
+                                                <div
+                                                    class="px-3 py-1 text-[11px] font-semibold text-slate-400"
+                                                >
+                                                    Produk
+                                                </div>
+                                                {#each searchSuggestions.products as product}
+                                                    <button
+                                                        type="button"
+                                                        onclick={() =>
+                                                            goToProduct(
+                                                                product.slug,
+                                                            )}
+                                                        class="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-slate-50 transition group"
+                                                    >
+                                                        <img
+                                                            src={product.image}
+                                                            alt={product.name}
+                                                            class="w-9 h-9 rounded border border-slate-200/80 object-cover shrink-0"
+                                                            onerror={(e) => {
+                                                                (
+                                                                    e.currentTarget as HTMLImageElement
+                                                                ).src =
+                                                                    '/noimage/image.png';
+                                                            }}
+                                                        />
+                                                        <div
+                                                            class="flex-1 min-w-0"
+                                                        >
+                                                            <p
+                                                                class="text-sm text-slate-800 font-medium truncate group-hover:text-blue-600 transition"
+                                                            >
+                                                                {product.name}
+                                                            </p>
+                                                            <p
+                                                                class="text-xs font-semibold text-rose-600 mt-0.5"
+                                                            >
+                                                                {formatPrice(
+                                                                    product.price,
+                                                                )}
+                                                            </p>
+                                                        </div>
+                                                    </button>
+                                                {/each}
+                                            </div>
+                                        {/if}
+                                    </div>
+
+                                    <!-- Footer -->
+                                    <button
+                                        type="button"
+                                        onclick={goToSearchAll}
+                                        class="w-full flex items-center gap-2 px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 border-t border-slate-100 transition text-left"
+                                    >
+                                        <i
+                                            class="ti ti-search text-slate-400 text-sm"
+                                        ></i>
+                                        <span
+                                            >Cari "<strong
+                                                class="text-slate-900"
+                                                >{searchQuery}</strong
+                                            >"</span
+                                        >
+                                    </button>
+                                {/if}
+                            </div>
+                        {/if}
+                    </div>
                 {/if}
 
                 <!-- Right actions (desktop) -->
@@ -2017,7 +2035,9 @@
                             <button
                                 onclick={goToCart}
                                 class="p-2 text-white hover:bg-white/20 rounded-xl transition flex flex-col items-center shrink-0 cursor-pointer"
-                                aria-label={isFoodPick ? 'Nampan Belanja' : 'Keranjang'}
+                                aria-label={isFoodPick
+                                    ? 'Keranjang Belanja'
+                                    : 'Keranjang'}
                             >
                                 <div
                                     class="w-6 h-6 flex items-center justify-center relative"
@@ -2034,7 +2054,9 @@
                                 </div>
                                 <span
                                     class="text-[9px] font-bold text-white/80 mt-0.5"
-                                    >{isFoodPick ? 'Nampan' : 'Keranjang'}</span
+                                    >{isFoodPick
+                                        ? 'Keranjang'
+                                        : 'Keranjang'}</span
                                 >
                             </button>
                         </div>
@@ -2047,7 +2069,9 @@
                         class="p-2 text-white hover:bg-white/20 rounded-xl transition flex flex-col items-center shrink-0 cursor-pointer"
                         aria-label="Cek Pesanan"
                     >
-                        <div class="w-6 h-6 flex items-center justify-center relative">
+                        <div
+                            class="w-6 h-6 flex items-center justify-center relative"
+                        >
                             <i class="ti ti-receipt-2 text-xl"></i>
                         </div>
                         <span class="text-[9px] font-bold text-white/80 mt-0.5"
@@ -2365,7 +2389,9 @@
                                             onclick={() =>
                                                 (profileDropOpen = false)}
                                         >
-                                            <i class="ti ti-receipt-2 text-base text-indigo-600"></i> Cek & Lacak Pesanan
+                                            <i
+                                                class="ti ti-receipt-2 text-base text-indigo-600"
+                                            ></i> Cek & Lacak Pesanan
                                         </Link>
                                         <Link
                                             href="/about"
@@ -2456,20 +2482,20 @@
                                             </button>
                                         {/if}
                                         {#if !isSellerMode}
-                                        <button
-                                            onclick={toggleDarkMode}
-                                            class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-xl transition text-left font-medium"
-                                        >
-                                            {#if isDark}
-                                                <i
-                                                    class="ti ti-sun text-base text-amber-500 animate-pulse"
-                                                ></i> Mode Terang
-                                            {:else}
-                                                <i
-                                                    class="ti ti-moon text-base text-indigo-500"
-                                                ></i> Mode Gelap
-                                            {/if}
-                                        </button>
+                                            <button
+                                                onclick={toggleDarkMode}
+                                                class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-xl transition text-left font-medium"
+                                            >
+                                                {#if isDark}
+                                                    <i
+                                                        class="ti ti-sun text-base text-amber-500 animate-pulse"
+                                                    ></i> Mode Terang
+                                                {:else}
+                                                    <i
+                                                        class="ti ti-moon text-base text-indigo-500"
+                                                    ></i> Mode Gelap
+                                                {/if}
+                                            </button>
                                         {/if}
                                     </div>
                                     <div class="p-1 border-t border-slate-100">
@@ -2594,9 +2620,11 @@
                                 class="h-7 w-auto"
                             />
                         {:else}
-                            <i class="ti ti-shopping-bag text-white text-2xl"></i>
+                            <i class="ti ti-shopping-bag text-white text-2xl"
+                            ></i>
                         {/if}
-                        <span class="font-outfit font-black text-base text-white"
+                        <span
+                            class="font-outfit font-black text-base text-white"
                             >{storeName}</span
                         >
                     </Link>
@@ -2615,7 +2643,9 @@
                                 <input
                                     type="text"
                                     bind:value={searchQuery}
-                                    placeholder={isFoodPick ? "Cari menu atau resto..." : "Cari produk, brand..."}
+                                    placeholder={isFoodPick
+                                        ? 'Cari menu atau resto...'
+                                        : 'Cari produk, brand...'}
                                     oninput={handleSearchInput}
                                     onfocus={() => {
                                         if (searchQuery.length >= 2)
@@ -2682,7 +2712,9 @@
                                                     <button
                                                         type="button"
                                                         onclick={() =>
-                                                            goToBrand(brand.slug)}
+                                                            goToBrand(
+                                                                brand.slug,
+                                                            )}
                                                         class="w-full flex items-center justify-between px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50 transition"
                                                     >
                                                         <span
@@ -2709,7 +2741,9 @@
                                                     <button
                                                         type="button"
                                                         onclick={() =>
-                                                            goToCategory(cat.slug)}
+                                                            goToCategory(
+                                                                cat.slug,
+                                                            )}
                                                         class="w-full flex items-center justify-between px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50 transition"
                                                     >
                                                         <span
@@ -2752,7 +2786,9 @@
                                                                     '/noimage/image.png';
                                                             }}
                                                         />
-                                                        <div class="flex-1 min-w-0">
+                                                        <div
+                                                            class="flex-1 min-w-0"
+                                                        >
                                                             <p
                                                                 class="text-xs text-slate-800 font-medium truncate group-hover:text-blue-600 transition"
                                                             >
@@ -2781,7 +2817,8 @@
                                             class="ti ti-search text-slate-400 text-xs"
                                         ></i>
                                         <span
-                                            >Cari "<strong class="text-slate-900"
+                                            >Cari "<strong
+                                                class="text-slate-900"
                                                 >{searchQuery}</strong
                                             >"</span
                                         >
@@ -2840,8 +2877,10 @@
                             <button
                                 onclick={goToCart}
                                 class="w-8 h-8 flex items-center justify-center text-white hover:bg-white/10 rounded-xl transition cursor-pointer"
-                                aria-label={isFoodPick ? 'Nampan' : 'Keranjang'}
-                                title={isFoodPick ? 'Nampan' : 'Keranjang'}
+                                aria-label={isFoodPick
+                                    ? 'Keranjang'
+                                    : 'Keranjang'}
+                                title={isFoodPick ? 'Keranjang' : 'Keranjang'}
                             >
                                 <i class="ti ti-shopping-cart text-xl"></i>
                             </button>
@@ -3065,7 +3104,8 @@
                     class="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50 rounded-xl transition"
                     onclick={() => (profileDropOpen = false)}
                 >
-                    <i class="ti ti-receipt-2 text-lg text-indigo-600"></i> Cek & Lacak Pesanan
+                    <i class="ti ti-receipt-2 text-lg text-indigo-600"></i> Cek &
+                    Lacak Pesanan
                 </Link>
 
                 <Link
@@ -3092,19 +3132,21 @@
                     </button>
                 {/if}
                 {#if !isSellerMode}
-                <button
-                    onclick={() => {
-                        profileDropOpen = false;
-                        toggleDarkMode();
-                    }}
-                    class="w-full flex items-center gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50 rounded-xl transition text-left font-medium"
-                >
-                    {#if isDark}
-                        <i class="ti ti-sun text-lg text-amber-500"></i> Mode Terang
-                    {:else}
-                        <i class="ti ti-moon text-lg text-indigo-500"></i> Mode Gelap
-                    {/if}
-                </button>
+                    <button
+                        onclick={() => {
+                            profileDropOpen = false;
+                            toggleDarkMode();
+                        }}
+                        class="w-full flex items-center gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50 rounded-xl transition text-left font-medium"
+                    >
+                        {#if isDark}
+                            <i class="ti ti-sun text-lg text-amber-500"></i> Mode
+                            Terang
+                        {:else}
+                            <i class="ti ti-moon text-lg text-indigo-500"></i> Mode
+                            Gelap
+                        {/if}
+                    </button>
                 {/if}
 
                 <button
@@ -3284,7 +3326,7 @@
                 <!-- Socials -->
                 <div class="flex items-center gap-2">
                     {#if socialMediaLinks.length > 0}
-                        {#each socialMediaLinks.filter(sm => !isFoodPick || sm.platform !== 'whatsapp') as sm}
+                        {#each socialMediaLinks.filter((sm) => !isFoodPick || sm.platform !== 'whatsapp') as sm}
                             {@const url = (() => {
                                 const u = sm.url?.trim() || '';
                                 if (
@@ -3374,14 +3416,17 @@
             ></div>
 
             <!-- Modal Header with Tabs (Sticky / Shrink-0) -->
-            <div class="px-5 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-3 shrink-0 border-b border-slate-100 bg-white">
+            <div
+                class="px-5 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-3 shrink-0 border-b border-slate-100 bg-white"
+            >
                 <div class="flex items-center justify-between mb-3">
                     <div class="flex items-center gap-2.5">
                         <div
                             class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-white shrink-0 shadow-sm"
                             style="background: linear-gradient(135deg, {primary}, {secondary});"
                         >
-                            <i class="ti ti-shopping-bag text-base sm:text-lg"></i>
+                            <i class="ti ti-shopping-bag text-base sm:text-lg"
+                            ></i>
                         </div>
                         <span
                             class="font-outfit font-black text-base sm:text-lg text-slate-800 tracking-tight"
@@ -3442,10 +3487,16 @@
 
                         {#if hasStorefrontOAuth}
                             <div class="mb-4">
-                                <p class="text-[11px] sm:text-xs font-semibold text-slate-500 mb-2">
+                                <p
+                                    class="text-[11px] sm:text-xs font-semibold text-slate-500 mb-2"
+                                >
                                     Masuk dengan
                                 </p>
-                                <div class="grid {bothStorefrontOAuth ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5">
+                                <div
+                                    class="grid {bothStorefrontOAuth
+                                        ? 'grid-cols-2'
+                                        : 'grid-cols-1'} gap-2.5"
+                                >
                                     {#if isPadelgigsLoginEnabled}
                                         <!-- PadelGigs SSO Button -->
                                         <a
@@ -3457,7 +3508,12 @@
                                                 alt="PadelGigs"
                                                 class="w-4 h-4 shrink-0 object-contain group-hover:scale-110 transition-transform"
                                             />
-                                            <span class="font-outfit text-slate-700 group-hover:text-slate-900">{bothStorefrontOAuth ? 'PadelGigs' : 'Masuk dengan PadelGigs'}</span>
+                                            <span
+                                                class="font-outfit text-slate-700 group-hover:text-slate-900"
+                                                >{bothStorefrontOAuth
+                                                    ? 'PadelGigs'
+                                                    : 'Masuk dengan PadelGigs'}</span
+                                            >
                                         </a>
                                     {/if}
                                     {#if isGoogleLoginEnabled}
@@ -3466,20 +3522,44 @@
                                             href="/auth/google"
                                             class="flex items-center justify-center gap-2 py-2.5 px-3 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-[0.98] group no-underline"
                                         >
-                                            <svg class="w-4 h-4 shrink-0 group-hover:scale-110 transition-transform" viewBox="0 0 24 24">
-                                                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                                                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                                                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                                                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                                            <svg
+                                                class="w-4 h-4 shrink-0 group-hover:scale-110 transition-transform"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    fill="#4285F4"
+                                                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                                                />
+                                                <path
+                                                    fill="#34A853"
+                                                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                                                />
+                                                <path
+                                                    fill="#FBBC05"
+                                                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                                                />
+                                                <path
+                                                    fill="#EA4335"
+                                                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                                                />
                                             </svg>
-                                            <span class="font-outfit text-slate-700 group-hover:text-slate-900">{bothStorefrontOAuth ? 'Google' : 'Masuk dengan Google'}</span>
+                                            <span
+                                                class="font-outfit text-slate-700 group-hover:text-slate-900"
+                                                >{bothStorefrontOAuth
+                                                    ? 'Google'
+                                                    : 'Masuk dengan Google'}</span
+                                            >
                                         </a>
                                     {/if}
                                 </div>
                             </div>
 
-                            <div class="relative my-4 sm:my-5 flex items-center justify-center">
-                                <div class="border-t border-slate-200 w-full"></div>
+                            <div
+                                class="relative my-4 sm:my-5 flex items-center justify-center"
+                            >
+                                <div
+                                    class="border-t border-slate-200 w-full"
+                                ></div>
                                 <span
                                     class="bg-white px-2.5 text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider absolute"
                                     >atau dengan email</span
@@ -3491,7 +3571,8 @@
                             <div
                                 class="mb-3 p-2.5 bg-rose-50 border border-rose-100 rounded-xl text-xs sm:text-sm text-rose-600 font-medium flex items-center gap-2"
                             >
-                                <i class="ti ti-alert-circle text-base shrink-0"></i>
+                                <i class="ti ti-alert-circle text-base shrink-0"
+                                ></i>
                                 <span>{loginError}</span>
                             </div>
                         {/if}
@@ -3586,7 +3667,9 @@
                             </button>
                         </form>
 
-                        <p class="text-center text-xs sm:text-sm text-slate-400 mt-4">
+                        <p
+                            class="text-center text-xs sm:text-sm text-slate-400 mt-4"
+                        >
                             Belum punya akun?
                             <button
                                 onclick={() => {
@@ -3601,7 +3684,7 @@
                         </p>
                     </div>
 
-                <!-- REGISTER TAB -->
+                    <!-- REGISTER TAB -->
                 {:else}
                     <div transition:fade={{ duration: 150 }}>
                         <h2
@@ -3615,10 +3698,16 @@
 
                         {#if hasStorefrontOAuth}
                             <div class="mb-4">
-                                <p class="text-[11px] sm:text-xs font-semibold text-slate-500 mb-2">
+                                <p
+                                    class="text-[11px] sm:text-xs font-semibold text-slate-500 mb-2"
+                                >
                                     Daftar dengan
                                 </p>
-                                <div class="grid {bothStorefrontOAuth ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5">
+                                <div
+                                    class="grid {bothStorefrontOAuth
+                                        ? 'grid-cols-2'
+                                        : 'grid-cols-1'} gap-2.5"
+                                >
                                     {#if isPadelgigsLoginEnabled}
                                         <!-- PadelGigs SSO Button -->
                                         <a
@@ -3630,7 +3719,12 @@
                                                 alt="PadelGigs"
                                                 class="w-4 h-4 shrink-0 object-contain group-hover:scale-110 transition-transform"
                                             />
-                                            <span class="font-outfit text-slate-700 group-hover:text-slate-900">{bothStorefrontOAuth ? 'PadelGigs' : 'Daftar dengan PadelGigs'}</span>
+                                            <span
+                                                class="font-outfit text-slate-700 group-hover:text-slate-900"
+                                                >{bothStorefrontOAuth
+                                                    ? 'PadelGigs'
+                                                    : 'Daftar dengan PadelGigs'}</span
+                                            >
                                         </a>
                                     {/if}
                                     {#if isGoogleLoginEnabled}
@@ -3639,20 +3733,44 @@
                                             href="/auth/google"
                                             class="flex items-center justify-center gap-2 py-2.5 px-3 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-[0.98] group no-underline"
                                         >
-                                            <svg class="w-4 h-4 shrink-0 group-hover:scale-110 transition-transform" viewBox="0 0 24 24">
-                                                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                                                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                                                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                                                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                                            <svg
+                                                class="w-4 h-4 shrink-0 group-hover:scale-110 transition-transform"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    fill="#4285F4"
+                                                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                                                />
+                                                <path
+                                                    fill="#34A853"
+                                                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                                                />
+                                                <path
+                                                    fill="#FBBC05"
+                                                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                                                />
+                                                <path
+                                                    fill="#EA4335"
+                                                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                                                />
                                             </svg>
-                                            <span class="font-outfit text-slate-700 group-hover:text-slate-900">{bothStorefrontOAuth ? 'Google' : 'Daftar dengan Google'}</span>
+                                            <span
+                                                class="font-outfit text-slate-700 group-hover:text-slate-900"
+                                                >{bothStorefrontOAuth
+                                                    ? 'Google'
+                                                    : 'Daftar dengan Google'}</span
+                                            >
                                         </a>
                                     {/if}
                                 </div>
                             </div>
 
-                            <div class="relative my-4 sm:my-5 flex items-center justify-center">
-                                <div class="border-t border-slate-200 w-full"></div>
+                            <div
+                                class="relative my-4 sm:my-5 flex items-center justify-center"
+                            >
+                                <div
+                                    class="border-t border-slate-200 w-full"
+                                ></div>
                                 <span
                                     class="bg-white px-2.5 text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider absolute"
                                     >atau daftar dengan email</span
@@ -3664,12 +3782,16 @@
                             <div
                                 class="mb-3 p-2.5 bg-rose-50 border border-rose-100 rounded-xl text-xs sm:text-sm text-rose-600 font-medium flex items-center gap-2"
                             >
-                                <i class="ti ti-alert-circle text-base shrink-0"></i>
+                                <i class="ti ti-alert-circle text-base shrink-0"
+                                ></i>
                                 <span>{registerError}</span>
                             </div>
                         {/if}
 
-                        <form onsubmit={submitRegister} class="space-y-2.5 sm:space-y-3">
+                        <form
+                            onsubmit={submitRegister}
+                            class="space-y-2.5 sm:space-y-3"
+                        >
                             <div>
                                 <p
                                     class="block text-[11px] sm:text-xs font-bold text-slate-600 mb-1"
@@ -3832,7 +3954,9 @@
                             </button>
                         </form>
 
-                        <p class="text-center text-xs sm:text-sm text-slate-400 mt-3 sm:mt-4">
+                        <p
+                            class="text-center text-xs sm:text-sm text-slate-400 mt-3 sm:mt-4"
+                        >
                             Sudah punya akun?
                             <button
                                 onclick={() => {
@@ -5667,7 +5791,7 @@
             class="max-w-md mx-auto px-2 h-16 flex items-center justify-around relative"
         >
             {#if isFoodPick}
-                <!-- FOODPICK MODE: Beranda, Cek Pesanan, Nampan (Center), Chat Admin, Akun -->
+                <!-- FOODPICK MODE: Beranda, Cek Pesanan, Keranjang (Center), Chat Admin, Akun -->
                 <!-- 1. Beranda / Direktori -->
                 <Link
                     href="/"
@@ -5679,14 +5803,18 @@
                             '/'
                                 ? 'scale-110 font-bold'
                                 : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-800'}"
-                            style={activePath === '/' ? `color: ${primary}` : ''}
+                            style={activePath === '/'
+                                ? `color: ${primary}`
+                                : ''}
                         ></i>
                         <span
                             class="text-[10px] font-bold mt-0.5 transition-colors duration-200 {activePath ===
                             '/'
                                 ? ''
                                 : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-800'}"
-                            style={activePath === '/' ? `color: ${primary}` : ''}
+                            style={activePath === '/'
+                                ? `color: ${primary}`
+                                : ''}
                         >
                             Direktori
                         </span>
@@ -5733,12 +5861,12 @@
                     </div>
                 </Link>
 
-                <!-- 3. CENTER BUTTON: Nampan / Keranjang Belanja -->
+                <!-- 3. CENTER BUTTON: Keranjang / Keranjang Belanja -->
                 <button
                     type="button"
                     onclick={goToCart}
                     class="flex flex-col items-center justify-center w-full h-full group relative cursor-pointer"
-                    aria-label="Nampan Belanja"
+                    aria-label="Keranjang Belanja"
                 >
                     <div class="absolute -top-5 flex flex-col items-center">
                         <div class="relative">
@@ -5754,18 +5882,19 @@
                                 <span
                                     class="absolute -top-1 -right-1 px-1.5 py-0.2 min-w-[18px] h-[18px] bg-red-500 text-white font-black text-[9px] rounded-full flex items-center justify-center shadow-md border-2 border-white dark:border-slate-900 animate-pulse"
                                 >
-                                    {localCartCount > 99 ? '99+' : localCartCount}
+                                    {localCartCount > 99
+                                        ? '99+'
+                                        : localCartCount}
                                 </span>
                             {/if}
                         </div>
                         <span
                             class="text-[10px] font-black text-slate-800 dark:text-slate-200 mt-0.5 tracking-tight group-hover:text-primary"
                         >
-                            Nampan
+                            Keranjang
                         </span>
                     </div>
                 </button>
-
 
                 <!-- 5. Profile -->
                 <Link

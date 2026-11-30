@@ -145,19 +145,19 @@ Layar monitor khusus di dapur resto (`/resto/kds`) dengan antarmuka layar sentuh
 - Filter berdasarkan: Kategori Kuliner, Rating Bintang, dan Promo Diskon Makanan.
 - Status Resto Live: Badge **"BUKA"** (Bisa dipesan sekarang) vs **"TUTUP"** (Bisa dipesan untuk jadwal besok).
 
-### B. Aturan Tegas 1 Resto & Reset Otomatis Nampan (*Strict Single Resto & Automatic Cart Reset*)
+### B. Aturan Tegas 1 Resto & Reset Otomatis Keranjang (*Strict Single Resto & Automatic Cart Reset*)
 - **Prinsip Dasar**:
   - Mengikuti standar industri F&B online (GoFood/GrabFood/ShopeeFood), dalam satu transaksi pesanan **hanya boleh berasal dari 1 Resto**. Makanan harus dimasak dan disiapkan secara bersamaan oleh dapur yang sama agar kesegaran dan ketepatan jam penyajian terjaga.
 - **Mekanisme Reset Otomatis Keranjang Beda Resto (*Automatic Reset Mechanism*)**:
   - Jika pelanggan telah memiliki item dari **Resto A** di nampan belanja, lalu membuka halaman **Resto B** dan menambahkan menu:
     1. **Otomatis Reset**: Sistem backend & frontend secara otomatis mengosongkan (*truncate/delete*) seluruh item pesanan dari Resto A sebelumnya.
-    2. **Inisialisasi Resto Baru**: Nampan belanja langsung diisi dengan item menu yang baru dipilih dari Resto B.
+    2. **Inisialisasi Resto Baru**: Keranjang belanja langsung diisi dengan item menu yang baru dipilih dari Resto B.
     3. **Reset Atribut Terkait**: Kode voucher diskon toko sebelumnya, pengaturan jam slot resto lama, dan kalkulasi jarak kurir otomatis di-reset ke default Resto B.
     4. **Notifikasi Visual Transparan**: Muncul notifikasi Toast / Banner mengambang di layar:
-       > ⚠️ *"Nampan belanja otomatis di-reset. Menu dari [Resto A] telah digantikan dengan pesanan dari [Resto B]."*
+       > ⚠️ *"Keranjang belanja otomatis di-reset. Menu dari [Resto A] telah digantikan dengan pesanan dari [Resto B]."*
     5. **Opsi Konfirmasi Cepat (Pilihan Pengguna)**: Tersedia modal konfirmasi preventif saat menekan tombol tambah pertama kali:
-       > *"Nampan Anda masih berisi pesanan dari [Resto A]. Pindah ke [Resto B] akan mengosongkan pesanan sebelumnya. Apakah Anda ingin melanjutkan?"*  
-       > `[ Batalkan ]`  `[ Ya, Ganti Resto & Reset Nampan ]`
+       > *"Keranjang Anda masih berisi pesanan dari [Resto A]. Pindah ke [Resto B] akan mengosongkan pesanan sebelumnya. Apakah Anda ingin melanjutkan?"*  
+       > `[ Batalkan ]`  `[ Ya, Ganti Resto & Reset Keranjang ]`
 - **Validasi Ketat di Sisi Backend (*Server-Side Constraint*)**:
   - Controller `CartController@store` membandingkan `resto_id` produk baru dengan `resto_id` item yang sudah ada di database/sesi:
     ```php

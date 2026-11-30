@@ -124,7 +124,7 @@ Menampilkan daftar menu makanan per kategori kuliner:
 
 ## 3. Modal Kustomisasi Menu Dinamis (`FoodModifierModal.svelte`)
 
-Saat pelanggan mengklik tombol "+ Pesan" atau "+ Tambah ke Nampan", sistem membuka modal kustomisasi. Seluruh grup dan opsi dimuat secara **100% dinamis** dari database (dikonfigurasikan melalui `/admin/products/{id}/modifiers`):
+Saat pelanggan mengklik tombol "+ Pesan" atau "+ Tambah ke Keranjang", sistem membuka modal kustomisasi. Seluruh grup dan opsi dimuat secara **100% dinamis** dari database (dikonfigurasikan melalui `/admin/products/{id}/modifiers`):
 
 ### A. Kondisi Produk dengan Kustomisasi Khusus
 Jika resto telah mengatur grup modifier (misal: Level Pedas, Pilihan Nasi, Ekstra Topping):
@@ -150,7 +150,7 @@ Jika resto telah mengatur grup modifier (misal: Level Pedas, Pilihan Nasi, Ekstr
 │ [ Sambal dipisah di wadah kecil ya koki, jangan campur ke nasi      ] │
 ├────────────────────────────────────────────────────────────────────────┤
 │ Jumlah: [ - ]  1  [ + ]     TOTAL HARGA: Rp 26.000                     │
-│ [ 🛍️ Masukkan ke Nampan Belanja ]                                      │
+│ [ 🛍️ Masukkan ke Keranjang Belanja ]                                      │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -171,7 +171,7 @@ Jika menu belum atau tidak memerlukan pilihan variasi (misal: "Es Teh Manis", "K
 │ [ Es batunya sedikit saja ya kak                                    ] │
 ├────────────────────────────────────────────────────────────────────────┤
 │ Jumlah: [ - ]  2  [ + ]     TOTAL HARGA: Rp 10.000                     │
-│ [ 🛍️ Masukkan ke Nampan Belanja ]                                      │
+│ [ 🛍️ Masukkan ke Keranjang Belanja ]                                      │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -188,7 +188,7 @@ Banner mengambang yang muncul di sudut atas layar dengan transisi slide-in:
 ┌────────────────────────────────────────────────────────────────────────┐
 │ ⚠️ NAMPAN BELANJA OTOMATIS DI-RESET!                                 ✖ │
 │ Pesanan sebelumnya dari "Bebek Sinjay" telah dikosongkan.              │
-│ Nampan Anda sekarang berisi menu dari "Kopi Kenangan Senja".           │
+│ Keranjang Anda sekarang berisi menu dari "Kopi Kenangan Senja".           │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -199,7 +199,7 @@ Modal popup yang muncul sebelum nampan direset:
 ┌────────────────────────────────────────────────────────────────────────┐
 │ 🍽️ GANTI RESTO & KOSONGKAN NAMPAN?                                    │
 ├────────────────────────────────────────────────────────────────────────┤
-│ Nampan Anda saat ini berisi menu dari:                                 │
+│ Keranjang Anda saat ini berisi menu dari:                                 │
 │ 🏬 Bebek Sinjay Pak Jangkung (2 Item - Rp 49.000)                      │
 │                                                                        │
 │ Anda hanya dapat memesan dari 1 Resto dalam satu transaksi.            │

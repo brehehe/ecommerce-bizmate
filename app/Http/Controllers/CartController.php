@@ -68,7 +68,7 @@ class CartController extends Controller
                 ])->find($raw['product_id']);
 
                 if ($product) {
-                    $guestItemId = (string) ($raw['id'] ?? ('guest-'.uniqid()));
+                    $guestItemId = (string) ($raw['id'] ?? ('guest-' . uniqid()));
                     $item = new CartItem([
                         'id' => $guestItemId,
                         'product_id' => $product->id,
@@ -124,7 +124,7 @@ class CartController extends Controller
             $effectivePrice = $basePrice + $modifierExtra;
 
             if ($tiers && $tiers->isNotEmpty()) {
-                $matchingTiers = $tiers->filter(fn ($t) => $item->quantity >= $t->min_qty)->sortByDesc('min_qty');
+                $matchingTiers = $tiers->filter(fn($t) => $item->quantity >= $t->min_qty)->sortByDesc('min_qty');
                 if ($matchingTiers->isNotEmpty()) {
                     $appliedTier = $matchingTiers->first();
                     $tierPriceVal = (float) $appliedTier->price + $modifierExtra;
@@ -191,7 +191,7 @@ class CartController extends Controller
         }
 
         if ($result['cart_was_reset'] ?? false) {
-            return redirect()->back()->with('success', 'Nampan belanja otomatis di-reset. Menu dari resto baru berhasil ditambahkan!');
+            return redirect()->back()->with('success', 'Keranjang belanja otomatis di-reset. Menu dari resto baru berhasil ditambahkan!');
         }
 
         return redirect()->back()->with('success', 'Produk berhasil ditambahkan ke keranjang!');
@@ -273,7 +273,7 @@ class CartController extends Controller
             $item->delete();
         } else {
             $guestCart = session('guest_cart', []);
-            $guestCart = array_filter($guestCart, fn ($i) => $i['id'] !== $cartItem);
+            $guestCart = array_filter($guestCart, fn($i) => $i['id'] !== $cartItem);
             session(['guest_cart' => $guestCart]);
         }
 

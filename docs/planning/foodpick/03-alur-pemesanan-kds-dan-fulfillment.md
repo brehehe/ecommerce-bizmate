@@ -9,13 +9,13 @@ Dokumen ini memetakan seluruh alur transaksi pemesanan makanan, validasi checkou
 ```mermaid
 flowchart TD
     Browse[Pelanggan Pilih Resto & Menu Kuliner] --> Customize[Kustomisasi Menu: Ukuran, Level Pedas, Extra Topping]
-    Customize --> AddTray[Tambahkan ke Nampan Belanja]
+    Customize --> AddTray[Tambahkan ke Keranjang Belanja]
     
     AddTray --> CheckCartResto{Item dari Resto yang Sama?}
-    CheckCartResto -- Beda Resto --> AutoReset[Otomatis Reset Nampan Resto Lama & Ganti Resto Baru]
-    AutoReset --> ToastNotice[Muncul Notifikasi: Nampan Di-reset ke Resto Baru]
+    CheckCartResto -- Beda Resto --> AutoReset[Otomatis Reset Keranjang Resto Lama & Ganti Resto Baru]
+    AutoReset --> ToastNotice[Muncul Notifikasi: Keranjang Di-reset ke Resto Baru]
     ToastNotice --> ProceedCheckout[Lanjut ke Halaman Checkout]
-    CheckCartResto -- Sama Resto --> AddToCurrent[Tambahkan ke Nampan Berjalan]
+    CheckCartResto -- Sama Resto --> AddToCurrent[Tambahkan ke Keranjang Berjalan]
     AddToCurrent --> ProceedCheckout
     
     ProceedCheckout --> AuthCheck{is_checkout_without_login == true?}
@@ -45,7 +45,7 @@ flowchart TD
 
 ---
 
-## 2. Mekanisme Reset Otomatis Nampan Transaksi Beda Resto (*Automatic Cart Reset Engine*)
+## 2. Mekanisme Reset Otomatis Keranjang Transaksi Beda Resto (*Automatic Cart Reset Engine*)
 
 Untuk memastikan tidak terjadi percampuran pesanan dari dapur yang berbeda, sistem menerapkan **Aturan 1 Resto Terpilih** dengan alur reset otomatis:
 
@@ -57,7 +57,7 @@ sequenceDiagram
     participant CartAPI as CartController API (Backend)
     participant DB as Database (cart_items & session)
 
-    Customer->>UI: Buka Menu Resto B & Klik "+ Tambah ke Nampan"
+    Customer->>UI: Buka Menu Resto B & Klik "+ Tambah ke Keranjang"
     UI->>CartAPI: POST /cart/add (product_id, qty, modifiers, resto_id_B)
     
     CartAPI->>DB: Cek resto_id dari item yang sedang ada di keranjang
@@ -69,7 +69,7 @@ sequenceDiagram
     CartAPI->>DB: Simpan item baru dari Resto B ke dalam keranjang bersih
     
     CartAPI-->>UI: Response 200 OK { success: true, auto_reset: true, prev_resto: "Resto A", new_resto: "Resto B" }
-    UI-->>Customer: Tampilkan Floating Toast Alert: "⚠️ Nampan otomatis di-reset. Pesanan diganti ke Resto B"
+    UI-->>Customer: Tampilkan Floating Toast Alert: "⚠️ Keranjang otomatis di-reset. Pesanan diganti ke Resto B"
     UI->>UI: Perbarui indikator badge nampan belanja dengan menu Resto B
 ```
 
@@ -82,7 +82,7 @@ sequenceDiagram
    - Menu yang baru dipilih dari Resto B langsung tersimpan tanpa mengharuskan pengguna bolak-balik menghapus keranjang secara manual.
 3. **Notifikasi Visual Transparan (*Floating Toast*)**:
    - Banner pop-up berwarna amber/oranye muncul di sudut layar:
-     > ℹ️ *"Nampan pesanan Anda sebelumnya dari [Nama Resto A] telah otomatis di-reset. Sekarang Anda memesan dari [Nama Resto B]."*
+     > ℹ️ *"Keranjang pesanan Anda sebelumnya dari [Nama Resto A] telah otomatis di-reset. Sekarang Anda memesan dari [Nama Resto B]."*
 4. **Validasi Anti-Bypass pada Saat Checkout**:
    - Pada saat submit form checkout (`POST /checkout`), controller backend memvalidasi kembali bahwa semua `product_id` berasal dari satu `resto_id`. Jika terdapat anomali atau manipulasi request beda resto, transaksi ditolak (*HTTP 422 Unprocessable Content*).
 
