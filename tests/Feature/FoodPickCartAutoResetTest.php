@@ -285,3 +285,14 @@ test('shipping calculation service guards against regular expedition when foodpi
     expect($selfPickupResponse->getStatusCode())->toBe(200)
         ->and($selfPickupResponse->getData(true)['results'][0]['code'])->toBe('self_pickup');
 });
+
+test('adding item with redirect_to_cart redirects directly to cart page', function () {
+    $response = $this->actingAs($this->customer)->post('/cart', [
+        'product_id' => $this->productA1->id,
+        'quantity' => 2,
+        'redirect_to_cart' => true,
+    ]);
+
+    $response->assertRedirect(route('cart.index'));
+    $response->assertSessionHas('success', 'Menu berhasil ditambahkan ke keranjang!');
+});

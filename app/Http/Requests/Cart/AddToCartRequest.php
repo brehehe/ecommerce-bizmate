@@ -23,6 +23,8 @@ class AddToCartRequest extends FormRequest
             'is_checked' => 'nullable|boolean',
             'note' => 'nullable|string|max:1000',
             'selected_modifiers' => 'nullable|array',
+            'redirect_to_cart' => 'nullable|boolean',
+            'redirect_to' => 'nullable|string',
         ];
     }
 }

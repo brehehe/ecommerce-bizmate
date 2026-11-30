@@ -3,7 +3,7 @@
     import { Link, page, router } from '@inertiajs/svelte';
     import VariantSelectorModal from '@/components/Storefront/VariantSelectorModal.svelte';
     import FoodModifierModal from '@/components/Storefront/FoodModifierModal.svelte';
-    import { store as addCartItem } from '@/routes/cart';
+    import { index as cartIndex, store as addCartItem } from '@/routes/cart';
     import { store as sellerStore } from '@/routes/seller';
     import { showToast } from '@/utils/toast';
 
@@ -142,9 +142,13 @@
 
         router.post(
             addCartItem.url(),
-            { product_id: product.id, product_variant_id: null, quantity: 1 },
             {
-                preserveScroll: true,
+                product_id: product.id,
+                product_variant_id: null,
+                quantity: 1,
+                redirect_to_cart: true,
+            },
+            {
                 onSuccess: (pageResp: any) => {
                     const flashSuccess = pageResp.props?.flash?.success;
                     showToast(
@@ -152,6 +156,12 @@
                             'Produk berhasil ditambahkan ke keranjang!',
                         'success',
                     );
+                    if (
+                        typeof window !== 'undefined' &&
+                        window.location.pathname !== '/cart'
+                    ) {
+                        router.visit(cartIndex.url());
+                    }
                 },
                 onError: () =>
                     showToast('Gagal menambahkan ke keranjang.', 'error'),
@@ -230,8 +240,8 @@
 <StorefrontLayout>
     <!-- ── Store Hero Header ─────────────────────────────── -->
     <div class="bg-white border-b border-slate-200/80">
-        <!-- Compact Cover Banner (elevated so store info is immediately prominent) -->
-        <div class="relative h-36 overflow-hidden bg-slate-900 sm:h-48 lg:h-52">
+        <!-- Cover Banner (panjang ke bawah agar foto menu/banner resto tampak menggugah & proporsional) -->
+        <div class="relative h-52 sm:h-68 md:h-80 lg:h-96 overflow-hidden bg-slate-900">
             {#if restoBannerUrl}
                 <img
                     src={restoBannerUrl}
@@ -240,7 +250,7 @@
                     height="900"
                     fetchpriority="high"
                     decoding="async"
-                    class="h-full w-full object-cover"
+                    class="h-full w-full object-cover object-center"
                 />
             {:else if isFoodPick}
                 <img
@@ -250,7 +260,7 @@
                     height="900"
                     fetchpriority="high"
                     decoding="async"
-                    class="h-full w-full object-cover opacity-90"
+                    class="h-full w-full object-cover object-center opacity-90"
                 />
             {:else}
                 <div class="absolute inset-0 bg-slate-900"></div>
@@ -320,18 +330,6 @@
                                         seller?.name ||
                                         'Resto'}
                                 </h1>
-                                {#if resto?.approval_status === 'approved'}
-                                    <span
-                                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200"
-                                        title="Resto resmi terverifikasi"
-                                    >
-                                        <i
-                                            class="ti ti-circle-check-filled text-xs text-blue-600"
-                                            aria-hidden="true"
-                                        ></i>
-                                        <span>Terverifikasi</span>
-                                    </span>
-                                {/if}
                             </div>
                             {#if seller?.store_slug && !isFoodPick}
                                 <p
@@ -835,7 +833,7 @@
                                 <span
                                     >{resto?.is_open_now === false
                                         ? 'Resto Tutup'
-                                        : 'Buat Pesanan'}</span
+                                        : 'Pilih Menu'}</span
                                 >
                             </button>
                         </div>

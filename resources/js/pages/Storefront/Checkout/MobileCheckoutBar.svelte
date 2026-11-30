@@ -37,7 +37,7 @@
                 Memproses...
             {:else}
                 <i class="ti ti-shopping-cart-check"></i>
-                Buat Pesanan
+                Pilih Menu
             {/if}
         </button>
     </div>

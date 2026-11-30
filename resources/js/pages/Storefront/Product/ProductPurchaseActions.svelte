@@ -23,8 +23,8 @@
         Boolean(
             isFoodPick &&
             (product?.seller?.resto_profile?.is_open_now === false ||
-             product?.seller?.restoProfile?.is_open_now === false)
-        )
+                product?.seller?.restoProfile?.is_open_now === false),
+        ),
     );
 </script>
 
@@ -166,7 +166,7 @@
                 style="background-color: {primary};"
             >
                 <i class="ti ti-shopping-cart text-base"></i>
-                {isFoodPick ? 'Buat Pesanan' : '+ Keranjang'}
+                {isFoodPick ? 'Pilih Menu' : '+ Keranjang'}
             </button>
             <button
                 onclick={() => buyNow()}

@@ -96,7 +96,7 @@
                 class="flex-1 py-3 px-1 rounded-xl font-bold text-xs sm:text-sm text-white transition active:scale-[0.98] text-center shadow-md cursor-pointer"
                 style="background-color: {primary};"
             >
-                {isFoodPick ? 'Buat Pesanan' : '+ Keranjang'}
+                {isFoodPick ? 'Pilih Menu' : '+ Keranjang'}
             </button>
         {/if}
     {/if}

@@ -80,6 +80,8 @@ test('buy now stores item in session and redirects to checkout without modifying
         'product_id' => $product2->id,
         'product_variant_id' => null,
         'quantity' => 1,
+        'note' => null,
+        'selected_modifiers' => null,
     ]);
 });
 

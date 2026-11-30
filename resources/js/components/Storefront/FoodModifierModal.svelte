@@ -2,7 +2,7 @@
     import { router } from '@inertiajs/svelte';
     import { fade, fly } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
-    import { store as addCartItem } from '@/routes/cart';
+    import { index as cartIndex, store as addCartItem } from '@/routes/cart';
     import { showToast } from '@/utils/toast';
 
     type Props = {
@@ -248,9 +248,9 @@
                 quantity: qty,
                 note: note,
                 selected_modifiers: selectedMods,
+                redirect_to_cart: true,
             },
             {
-                preserveScroll: true,
                 onSuccess: (pageResp: any) => {
                     onAdded();
                     onClose();
@@ -265,9 +265,15 @@
                     );
                     const flashSuccess = pageResp.props?.flash?.success;
                     showToast(
-                        flashSuccess || 'Menu berhasil ditambahkan ke nampan!',
+                        flashSuccess || 'Menu berhasil ditambahkan ke keranjang!',
                         'success',
                     );
+                    if (
+                        typeof window !== 'undefined' &&
+                        window.location.pathname !== '/cart'
+                    ) {
+                        router.visit(cartIndex.url());
+                    }
                 },
                 onError: (errs) => {
                     const msg =
@@ -556,10 +562,10 @@
                 >
                     {#if isSubmitting}
                         <i class="ti ti-loader-2 animate-spin text-lg"></i>
-                        <span>Memproses...</span>
+                        <span>Menyimpan ke Keranjang...</span>
                     {:else}
                         <i class="ti ti-shopping-bag-plus text-lg"></i>
-                        <span>Buat Pesanan</span>
+                        <span>Simpan & Masuk Keranjang</span>
                     {/if}
                 </button>
             </div>

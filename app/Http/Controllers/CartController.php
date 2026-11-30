@@ -68,7 +68,7 @@ class CartController extends Controller
                 ])->find($raw['product_id']);
 
                 if ($product) {
-                    $guestItemId = (string) ($raw['id'] ?? ('guest-' . uniqid()));
+                    $guestItemId = (string) ($raw['id'] ?? ('guest-'.uniqid()));
                     $item = new CartItem([
                         'id' => $guestItemId,
                         'product_id' => $product->id,
@@ -124,7 +124,7 @@ class CartController extends Controller
             $effectivePrice = $basePrice + $modifierExtra;
 
             if ($tiers && $tiers->isNotEmpty()) {
-                $matchingTiers = $tiers->filter(fn($t) => $item->quantity >= $t->min_qty)->sortByDesc('min_qty');
+                $matchingTiers = $tiers->filter(fn ($t) => $item->quantity >= $t->min_qty)->sortByDesc('min_qty');
                 if ($matchingTiers->isNotEmpty()) {
                     $appliedTier = $matchingTiers->first();
                     $tierPriceVal = (float) $appliedTier->price + $modifierExtra;
@@ -188,6 +188,14 @@ class CartController extends Controller
 
         if ($result['buy_now']) {
             return redirect()->route('checkout.index');
+        }
+
+        if ($request->boolean('redirect_to_cart', false) || $request->input('redirect_to') === 'cart') {
+            $msg = ($result['cart_was_reset'] ?? false)
+                ? 'Keranjang belanja otomatis di-reset. Menu dari resto baru berhasil ditambahkan!'
+                : 'Menu berhasil ditambahkan ke keranjang!';
+
+            return redirect()->route('cart.index')->with('success', $msg);
         }
 
         if ($result['cart_was_reset'] ?? false) {
@@ -273,7 +281,7 @@ class CartController extends Controller
             $item->delete();
         } else {
             $guestCart = session('guest_cart', []);
-            $guestCart = array_filter($guestCart, fn($i) => $i['id'] !== $cartItem);
+            $guestCart = array_filter($guestCart, fn ($i) => $i['id'] !== $cartItem);
             session(['guest_cart' => $guestCart]);
         }
 
