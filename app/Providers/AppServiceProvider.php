@@ -58,10 +58,11 @@ class AppServiceProvider extends ServiceProvider
 
         Route::bind('transaction', function (string $value) {
             if (Str::isUuid($value) || is_numeric($value)) {
-                return Transaction::findOrFail($value);
+                return Transaction::withTrashed()->find($value) ?? Transaction::findOrFail($value);
             }
 
-            return Transaction::where('transaction_number', $value)->firstOrFail();
+            return Transaction::withTrashed()->where('transaction_number', $value)->first()
+                ?? Transaction::where('transaction_number', $value)->firstOrFail();
         });
 
         // Register a global booted event listener for all Eloquent models to apply a default ASC ordering
