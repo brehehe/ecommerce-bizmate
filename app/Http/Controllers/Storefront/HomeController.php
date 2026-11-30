@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Concerns\AppliesProductPricing;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\StorefrontController;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
@@ -28,6 +29,20 @@ class HomeController extends Controller
     public function index(Request $request): Response
     {
         $this->initMembership();
+
+        // In FoodPick mode, if there is only 1 approved restaurant partner,
+        // render that single restaurant's storefront directly on the homepage (without changing URL / redirecting).
+        // When more restaurants are added (> 1), it naturally shows the multi-restaurant directory.
+        if (config('app.is_foodpick', false)) {
+            $approvedRestos = RestoProfile::with(['user'])->where('approval_status', 'approved')->get();
+            if ($approvedRestos->count() === 1) {
+                $singleResto = $approvedRestos->first();
+                $slug = $singleResto->slug ?: ($singleResto->user?->store_slug ?: Str::slug($singleResto->resto_name));
+
+                return app(StorefrontController::class)->sellerStore($request, $slug);
+            }
+        }
+
         $storeSettings = Cache::remember('storefront_home_settings', 60, function () {
             return Setting::whereIn('key', [
                 'store_name', 'store_logo', 'hero_banners',

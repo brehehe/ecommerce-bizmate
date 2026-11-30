@@ -824,51 +824,48 @@
 
 <StorefrontLayout hideMobileHeader={true} hideMobileFooter={true} hideMobileBottomNav={true}>
     <!-- ═══════════════════════════════════════════════════
-     STICKY MOBILE HEADER (Shopee Style - exact copy)
+     STICKY MOBILE HEADER (Gambar 1 Format: Back, Keranjang (Count), Hapus, Tambah)
     ═══════════════════════════════════════════════════ -->
-    <div
-        class="md:hidden fixed top-0 left-0 right-0 z-40 bg-white border-b border-slate-100 flex items-center justify-between px-3 py-3 shadow-3xs"
+    <header
+        class="md:hidden fixed top-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100 flex items-center justify-between px-3 py-2.5 shadow-2xs"
     >
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2">
             <button
                 onclick={goBack}
-                class="w-8 h-8 flex items-center justify-center text-slate-700 hover:bg-slate-50 rounded-full active:scale-95 transition cursor-pointer border-0 bg-transparent"
+                class="w-9 h-9 flex items-center justify-center text-slate-700 hover:bg-slate-100 rounded-xl active:scale-95 transition cursor-pointer border-0 bg-transparent"
                 aria-label="Kembali"
+                title="Kembali"
             >
-                <i class="ti ti-arrow-left text-xl" style="color: {primary};"
-                ></i>
+                <i class="ti ti-arrow-left text-xl" style="color: {primary};"></i>
             </button>
-            <span class="font-bold text-base text-slate-800"
-                >Keranjang Saya ({cartItems.length})</span
-            >
+            <h1 class="font-outfit font-black text-base text-slate-900 tracking-tight">
+                Keranjang ({cartItems.length})
+            </h1>
         </div>
 
-        <div class="flex items-center gap-3.5">
+        <div class="flex items-center gap-1.5">
             <button
+                type="button"
                 onclick={deleteAll}
                 disabled={cartItems.length === 0}
-                class="text-xs font-bold text-rose-600 hover:text-rose-700 disabled:opacity-50 border-0 bg-transparent cursor-pointer"
+                class="w-9 h-9 flex items-center justify-center rounded-xl text-rose-500 hover:text-rose-600 hover:bg-rose-50 active:scale-95 transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer border-0 bg-transparent"
+                aria-label="Hapus Semua"
+                title="Hapus Semua"
             >
-                Hapus Semua
+                <i class="ti ti-trash text-lg"></i>
             </button>
-            <button
-                onclick={goToChat}
-                class="relative w-8 h-8 flex items-center justify-center hover:bg-slate-50 rounded-full transition border-0 bg-transparent cursor-pointer"
-                aria-label="Chat"
+
+            <Link
+                href="/"
+                class="w-9 h-9 flex items-center justify-center rounded-xl text-white shadow-xs hover:opacity-90 active:scale-95 transition cursor-pointer"
+                style="background-color: {primary};"
+                aria-label="Tambah Menu"
+                title="Tambah Menu"
             >
-                <i class="ti ti-message-dots text-xl" style="color: {primary};"
-                ></i>
-                {#if chatUnreadCount > 0}
-                    <span
-                        class="absolute -top-1 -right-1.5 text-white text-[8px] font-black w-4.5 h-4.5 rounded-full flex items-center justify-center border border-white shadow-3xs"
-                        style="background-color: {primary};"
-                    >
-                        {chatUnreadCount > 99 ? '99+' : chatUnreadCount}
-                    </span>
-                {/if}
-            </button>
+                <i class="ti ti-plus text-base font-bold"></i>
+            </Link>
         </div>
-    </div>
+    </header>
 
     <!-- Mobile Spacer -->
     <div class="md:hidden h-[53px]"></div>
@@ -880,13 +877,47 @@
         class="max-w-6xl mx-auto px-0 md:px-6 lg:px-8 pt-0 md:pt-4 pb-28 md:py-8 bg-white md:bg-slate-50/50 w-full min-h-[calc(100dvh-53px)] md:min-h-0"
     >
         <!-- Desktop Page Title -->
-        <h1
-            class="hidden md:flex font-outfit font-black text-2xl sm:text-3xl text-slate-800 items-center gap-2.5 mb-8"
-        >
-            <i class="ti ti-shopping-cart text-3xl" style="color: {primary};"
-            ></i>
-            Keranjang Belanja
-        </h1>
+        <div class="hidden md:flex items-center justify-between mb-8">
+            <div class="flex items-center gap-3">
+                <Link
+                    href="/"
+                    class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-50 transition shadow-2xs"
+                    aria-label="Kembali ke Beranda"
+                    title="Kembali"
+                >
+                    <i class="ti ti-arrow-left text-xl" style="color: {primary};"></i>
+                </Link>
+                <h1
+                    class="font-outfit font-black text-2xl sm:text-3xl text-slate-900 tracking-tight flex items-center gap-2.5"
+                >
+                    <i class="ti ti-shopping-cart text-3xl" style="color: {primary};"></i>
+                    Keranjang ({cartItems.length})
+                </h1>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button
+                    type="button"
+                    onclick={deleteAll}
+                    disabled={cartItems.length === 0}
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-1.5 cursor-pointer border-0"
+                    title="Hapus Semua Produk"
+                >
+                    <i class="ti ti-trash text-base"></i>
+                    <span>Hapus Semua</span>
+                </button>
+
+                <Link
+                    href="/"
+                    class="px-4 py-2 rounded-xl text-xs font-bold text-white shadow-xs hover:opacity-90 active:scale-95 transition flex items-center gap-1.5 cursor-pointer"
+                    style="background-color: {primary};"
+                    title="Tambah Menu Lainnya"
+                >
+                    <i class="ti ti-plus text-base font-bold"></i>
+                    <span>Tambah Menu</span>
+                </Link>
+            </div>
+        </div>
 
         {#if cartItems.length === 0}
             <!-- Empty Cart State -->
@@ -1559,158 +1590,9 @@
                     </div>
                 </div>
 
-                <!-- ── RIGHT COLUMN (Voucher and Summary Sidebar cards - Image 1 Style) ── -->
+                <!-- ── RIGHT COLUMN (Order Summary Sidebar) ── -->
                 <div class="hidden lg:block space-y-4">
-                    <!-- VOUCHER & PROMO Card (Image 1 Style) -->
-                    <div
-                        class="bg-white border border-slate-200 rounded-3xl p-5 shadow-3xs space-y-3"
-                    >
-                        <div class="flex items-center gap-2">
-                            <i
-                                class="ti ti-ticket text-xl"
-                                style="color: {primary};"
-                            ></i>
-                            <h3
-                                class="font-outfit font-black text-xs uppercase tracking-wider text-slate-400"
-                            >
-                                Voucher & Promo
-                            </h3>
-                        </div>
-                        <!-- Inner Coupon Button (Image 1 Style) -->
-                        <button
-                            onclick={() =>
-                                selectedIds.length > 0 &&
-                                (voucherModalOpen = true)}
-                            disabled={selectedIds.length === 0}
-                            style="color: {primary}; border-color: {withOpacity(
-                                primary,
-                                0.2,
-                            )}; background-color: {withOpacity(primary, 0.05)};"
-                            class="w-full flex items-center justify-between px-3 py-2.5 border rounded-xl text-left text-xs font-bold transition group cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                        >
-                            <span class="flex items-center gap-2">
-                                <i class="ti ti-gift text-sm"></i>
-                                {selectedIds.length > 0
-                                    ? 'Pilih promo yang tersedia'
-                                    : 'Pilih produk sebelum pakai promo'}
-                            </span>
-                            <i
-                                class="ti ti-chevron-right text-xs transition group-hover:translate-x-0.5"
-                            ></i>
-                        </button>
-
-                        {#if selectedDiscountVoucher || selectedShippingVoucher}
-                            <div
-                                class="space-y-1.5 pt-1.5 border-t border-slate-50"
-                            >
-                                <p
-                                    class="text-[9px] font-black text-slate-400 uppercase tracking-widest px-0.5"
-                                >
-                                    Promo yang digunakan:
-                                </p>
-                                <div class="flex flex-col gap-1.5">
-                                    {#if selectedShippingVoucher}
-                                        <div
-                                            class="flex items-center justify-between px-2.5 py-1.5 rounded-xl border text-[10px] font-bold uppercase tracking-wider transition-all"
-                                            style="background: {withOpacity(
-                                                primary,
-                                                0.06,
-                                            )}; border-color: {withOpacity(
-                                                primary,
-                                                0.25,
-                                            )};"
-                                        >
-                                            <div
-                                                class="flex items-center gap-1.5 min-w-0"
-                                            >
-                                                <i
-                                                    class="ti ti-truck text-xs shrink-0"
-                                                    style="color: {primary};"
-                                                ></i>
-                                                <span
-                                                    class="shrink-0 font-black"
-                                                    style="color: {primary};"
-                                                >
-                                                    {selectedShippingVoucher.code}
-                                                </span>
-                                                <span
-                                                    class="text-[8.5px] text-slate-600 normal-case font-bold truncate"
-                                                >
-                                                    • {selectedShippingVoucher.name}
-                                                    (S/d {fmt(
-                                                        selectedShippingVoucher.discount_value,
-                                                    )})
-                                                </span>
-                                            </div>
-                                            <button
-                                                onclick={() =>
-                                                    (selectedShippingVoucher =
-                                                        null)}
-                                                class="text-slate-400 hover:text-slate-600 transition p-0.5 border-0 bg-transparent cursor-pointer flex items-center justify-center shrink-0 rounded-full hover:bg-slate-200/40 w-4 h-4 ml-1"
-                                                title="Lepas Voucher"
-                                            >
-                                                <i class="ti ti-x text-xs"></i>
-                                            </button>
-                                        </div>
-                                    {/if}
-                                    {#if selectedDiscountVoucher}
-                                        <div
-                                            class="flex items-center justify-between px-2.5 py-1.5 rounded-xl border text-[10px] font-bold uppercase tracking-wider transition-all"
-                                            style="background: {withOpacity(
-                                                primary,
-                                                0.06,
-                                            )}; border-color: {withOpacity(
-                                                primary,
-                                                0.25,
-                                            )};"
-                                        >
-                                            <div
-                                                class="flex items-center gap-1.5 min-w-0"
-                                            >
-                                                <i
-                                                    class="ti ti-ticket text-xs shrink-0"
-                                                    style="color: {primary};"
-                                                ></i>
-                                                <span
-                                                    class="shrink-0 font-black"
-                                                    style="color: {primary};"
-                                                >
-                                                    {selectedDiscountVoucher.code}
-                                                </span>
-                                                <span
-                                                    class="text-[8.5px] text-slate-600 normal-case font-bold truncate"
-                                                >
-                                                    • {selectedDiscountVoucher.name}
-                                                    ({selectedDiscountVoucher.discount_type ===
-                                                    'percentage'
-                                                        ? Number(
-                                                              selectedDiscountVoucher.discount_value,
-                                                          ) + '%'
-                                                        : fmt(
-                                                              selectedDiscountVoucher.discount_value,
-                                                          )}{#if calculatedDiscount > 0}
-                                                        - Hemat {fmt(
-                                                            calculatedDiscount,
-                                                        )}{/if})
-                                                </span>
-                                            </div>
-                                            <button
-                                                onclick={() =>
-                                                    (selectedDiscountVoucher =
-                                                        null)}
-                                                class="text-slate-400 hover:text-slate-600 transition p-0.5 border-0 bg-transparent cursor-pointer flex items-center justify-center shrink-0 rounded-full hover:bg-slate-200/40 w-4 h-4 ml-1"
-                                                title="Lepas Voucher"
-                                            >
-                                                <i class="ti ti-x text-xs"></i>
-                                            </button>
-                                        </div>
-                                    {/if}
-                                </div>
-                            </div>
-                        {/if}
-                    </div>
-
-                    <!-- Summary details card (Image 1 Style) -->
+                    <!-- Summary details card -->
                     <div
                         class="bg-white border border-slate-200 rounded-3xl p-5 shadow-3xs space-y-4"
                     >
@@ -1820,65 +1702,15 @@
     </div>
 
     <!-- ═══════════════════════════════════════════════════
-     STICKY MOBILE BOTTOM BAR (Shopee Style - exact copy)
+     STICKY MOBILE BOTTOM BAR (Clean Checkout Bar)
     ═══════════════════════════════════════════════════ -->
     {#if cartItems.length > 0}
         <div
             class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-150 pb-safe shadow-[0_-8px_24px_rgba(0,0,0,0.06)]"
         >
-            <!-- Row 1: Voucher Select (Image 2 style) -->
-            <button
-                onclick={() =>
-                    selectedIds.length > 0 && (voucherModalOpen = true)}
-                class="w-full bg-white border-b border-slate-100 py-2.5 px-3 flex items-center justify-between text-left transition hover:bg-slate-50 cursor-pointer border-0"
-            >
-                <span
-                    class="flex items-center gap-2 text-[10.5px] font-black text-slate-700"
-                >
-                    <i class="ti ti-ticket text-base" style="color: {primary};"
-                    ></i>
-                    Voucher
-                </span>
-                <span
-                    class="text-[10px] text-slate-400 flex items-center gap-1 font-bold"
-                >
-                    {#if selectedDiscountVoucher || selectedShippingVoucher}
-                        <div class="flex items-center gap-1">
-                            {#if selectedDiscountVoucher}
-                                <span
-                                    class="font-extrabold text-[8.5px] px-1.5 py-0.5 rounded border uppercase tracking-wider bg-white"
-                                    style="color: {primary}; border-color: {withOpacity(
-                                        primary,
-                                        0.35,
-                                    )};"
-                                >
-                                    {selectedDiscountVoucher.code}
-                                </span>
-                            {/if}
-                            {#if selectedShippingVoucher}
-                                <span
-                                    class="font-extrabold text-[8.5px] px-1.5 py-0.5 rounded border uppercase tracking-wider bg-white"
-                                    style="color: {primary}; border-color: {withOpacity(
-                                        primary,
-                                        0.35,
-                                    )};"
-                                >
-                                    {selectedShippingVoucher.code}
-                                </span>
-                            {/if}
-                        </div>
-                    {:else if selectedIds.length > 0}
-                        Gunakan/masukkan kode
-                    {:else}
-                        Pilih produk dulu
-                    {/if}
-                    <i class="ti ti-chevron-right text-[10px]"></i>
-                </span>
-            </button>
-
-            <!-- Row 3: Checkbox, Total, Button -->
+            <!-- Checkbox, Total, Button (Voucher Removed per request) -->
             <div
-                class="flex items-center justify-between px-3 py-2 gap-3 bg-white"
+                class="flex items-center justify-between px-3 py-2.5 gap-3 bg-white"
             >
                 <!-- Checkbox "Semua" -->
                 <button

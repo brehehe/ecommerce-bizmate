@@ -10,7 +10,6 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\ProductService;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -185,9 +184,6 @@ class StorefrontController extends Controller
             $productsQuery->orderedLatest();
         }
 
-        $page = max(1, (int) $request->input('page', 1));
-        $perPage = 12;
-
         $products = $productsQuery->get();
 
         if ($sort === 'popular') {
@@ -207,17 +203,9 @@ class StorefrontController extends Controller
             $this->applyPromotionsToProduct($product, $activePromotions);
         }
 
-        $paginator = new LengthAwarePaginator(
-            $products->slice(($page - 1) * $perPage, $perPage)->values(),
-            $products->count(),
-            $perPage,
-            $page,
-            ['path' => $request->url(), 'query' => $request->query()]
-        );
-
         return Inertia::render('Storefront/SellerStore', [
             'seller' => $seller,
-            'products' => $paginator,
+            'products' => $products->values(),
             'filters' => [
                 'q' => $query,
                 'sort' => $sort,

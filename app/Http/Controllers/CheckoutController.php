@@ -429,18 +429,18 @@ class CheckoutController extends Controller
             'coinsBalance' => $user->coins_balance ?? 0,
             'coinsEnabled' => Setting::where('key', 'coins_enabled')->value('value') === '1',
             'isSelfPickupEnabled' => $isFoodPick
-                ? (bool) ($foodpickConfig['allow_self_pickup'] ?? true)
+                ? true
                 : (Setting::where('key', 'self_pickup_enabled')->value('value') === '1'),
             'selfPickupFee' => (float) (Setting::where('key', 'self_pickup_fee')->value('value') ?? 0),
             'appFee' => (float) (Setting::where('key', 'shipping_rate')->value('value') ?? 0),
             'isStoreCourierEnabled' => $isFoodPick
-                ? (bool) ($foodpickConfig['allow_store_courier'] ?? true)
+                ? (bool) ($foodpickConfig['allow_store_courier'] ?? false)
                 : (Setting::where('key', 'store_courier_enabled')->value('value') === '1'),
             'biteshipEnabled' => $hideExpedition ? false : BiteshipService::isEnabled(),
             'isGuestCheckout' => $user === null,
             'isFoodPick' => $isFoodPick,
             'foodpick' => [
-                'allow_store_courier' => $isFoodPick ? (bool) ($foodpickConfig['allow_store_courier'] ?? true) : false,
+                'allow_store_courier' => $isFoodPick ? (bool) ($foodpickConfig['allow_store_courier'] ?? false) : false,
                 'allow_self_pickup' => $isFoodPick ? (bool) ($foodpickConfig['allow_self_pickup'] ?? true) : false,
                 'hide_expedition' => $hideExpedition,
                 'default_prep_minutes' => (int) ($foodpickConfig['default_prep_minutes'] ?? 20),

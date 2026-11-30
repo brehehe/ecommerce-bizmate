@@ -22,6 +22,7 @@ class KitchenController extends Controller
         $user = $request->user();
         $isSeller = $user && $user->is_seller && ! $user->hasAnyRole(['Super Admin', 'Admin']);
 
+        // Base query - only show orders that have been PAID and are not cancelled/expired
         $query = Transaction::with([
             'items.product.images',
             'items.productVariant',
@@ -30,7 +31,8 @@ class KitchenController extends Controller
             'paymentMethod:id,name,type',
             'restoProfile',
         ])
-            ->whereNotIn('status', ['batal', 'kadaluarsa']);
+            ->whereNotIn('status', ['batal', 'kadaluarsa'])
+            ->whereIn('payment_status', ['paid', 'lunas']);
 
         if ($isSeller) {
             $query->where(function ($q) use ($user) {
@@ -41,14 +43,60 @@ class KitchenController extends Controller
             $query->where('resto_id', $request->input('resto_id'));
         }
 
-        // Only show orders from today or orders that are still active (not yet completed)
-        $today = Carbon::today();
-        $query->where(function ($q) use ($today) {
-            $q->whereDate('created_at', '>=', $today)
-                ->orWhereNotIn('kitchen_status', ['selesai']);
-        });
+        $todayStr = Carbon::today()->toDateString();
+        $dateFilter = $request->input('date_filter', 'semua');
+        $search = $request->input('search');
 
-        $transactions = $query->orderBy('created_at', 'asc')->get();
+        // Apply date filter if specified
+        if ($dateFilter === 'hari_ini' || $dateFilter === 'terdekat') {
+            $query->where(function ($q) use ($todayStr) {
+                $q->where('scheduled_date', $todayStr)
+                    ->orWhere(function ($sq) use ($todayStr) {
+                        $sq->whereNull('scheduled_date')->whereDate('created_at', $todayStr);
+                    });
+            });
+        } elseif ($dateFilter === 'mendatang') {
+            $query->where('scheduled_date', '>', $todayStr);
+        } else {
+            // Default "semua": include today and active uncompleted orders
+            $query->where(function ($q) use ($todayStr) {
+                $q->whereDate('created_at', '>=', $todayStr)
+                    ->orWhere('scheduled_date', '>=', $todayStr)
+                    ->orWhereNotIn('kitchen_status', ['selesai']);
+            });
+        }
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('transaction_number', 'ilike', "%{$search}%")
+                    ->orWhereHas('user', function ($uq) use ($search) {
+                        $uq->where('name', 'ilike', "%{$search}%")
+                            ->orWhere('phone_number', 'ilike', "%{$search}%");
+                    })
+                    ->orWhereHas('items', function ($iq) use ($search) {
+                        $iq->where('product_name', 'ilike', "%{$search}%");
+                    });
+            });
+        }
+
+        // Fetch transactions and sort with strict priority:
+        // Priority 0: Orders scheduled for TODAY (sorted by earliest scheduled_time_slot ASC)
+        // Priority 1: Orders scheduled for FUTURE (sorted by scheduled_date ASC, scheduled_time_slot ASC)
+        // Priority 2: Past / overdue / legacy orders (sorted by created_at DESC)
+        $transactions = $query->get()->sortBy(function ($t) use ($todayStr) {
+            $date = $t->scheduled_date ?: $t->created_at->toDateString();
+            $slot = $t->scheduled_time_slot ?: $t->created_at->format('H:i');
+
+            if ($date === $todayStr) {
+                $bucket = 0;
+            } elseif ($date > $todayStr) {
+                $bucket = 1;
+            } else {
+                $bucket = 2;
+            }
+
+            return sprintf('%d_%s_%s_%s', $bucket, $date, $slot, $t->created_at->toISOString());
+        })->values();
 
         // Categorize into tickets
         $tickets = [
@@ -59,27 +107,60 @@ class KitchenController extends Controller
         ];
 
         foreach ($transactions as $trx) {
+            // Align status: if main transaction is already selesai, kitchen is selesai
             $status = $trx->kitchen_status ?: 'pesanan_masuk';
+            if ($trx->status === 'selesai') {
+                $status = 'selesai';
+            }
             if (! isset($tickets[$status])) {
                 $status = 'pesanan_masuk';
             }
 
+            $pickupDate = $trx->scheduled_date ? Carbon::parse($trx->scheduled_date) : $trx->created_at;
+            $isToday = $pickupDate->isToday();
+            $isTomorrow = $pickupDate->isTomorrow();
+            $dateLabel = $isToday ? 'Hari Ini' : ($isTomorrow ? 'Besok' : $pickupDate->isoFormat('D MMM Y'));
+            $timeLabel = $trx->scheduled_time_slot ? $trx->scheduled_time_slot.' WIB' : 'Langsung Disiapkan';
+            $pickupDisplay = "{$dateLabel}, {$timeLabel}";
+
+            // Calculate urgency (if today and scheduled time is near or passed)
+            $isUrgent = false;
+            if ($isToday && $trx->scheduled_time_slot) {
+                try {
+                    $targetDateTime = Carbon::parse($todayStr.' '.$trx->scheduled_time_slot);
+                    $diffMinutes = now()->diffInMinutes($targetDateTime, false);
+                    $isUrgent = ($diffMinutes <= 30); // within 30 mins or past due
+                } catch (\Exception $e) {
+                    $isUrgent = false;
+                }
+            }
+
+            // Clean short code: #30-00001
+            $parts = explode('-', $trx->transaction_number);
+            $shortCode = count($parts) >= 3 ? end($parts) : substr($trx->transaction_number, -5);
+
+            $customerName = $trx->user?->name ?? ($trx->customerAddress?->recipient_name ?? 'Pelanggan');
+            $customerPhone = $trx->user?->phone_number ?? ($trx->customerAddress?->phone_number ?? null);
+
             $tickets[$status][] = [
                 'id' => $trx->id,
                 'transaction_number' => $trx->transaction_number,
-                'customer_name' => $trx->user?->name ?? 'Pelanggan',
-                'customer_phone' => $trx->user?->phone_number,
-                'fulfillment_type' => $trx->fulfillment_type ?? ($trx->shipping_courier === 'self_pickup' ? 'self_pickup' : 'store_courier'),
-                'pickup_type' => $trx->pickup_type ?? 'takeaway',
-                'table_number' => $trx->table_number,
+                'short_code' => $shortCode,
+                'customer_name' => $customerName,
+                'customer_phone' => $customerPhone,
+                'fulfillment_type' => 'self_pickup',
+                'pickup_type' => 'takeaway',
                 'scheduled_date' => $trx->scheduled_date,
                 'scheduled_time_slot' => $trx->scheduled_time_slot,
+                'pickup_display' => $pickupDisplay,
+                'date_label' => $dateLabel,
+                'time_label' => $timeLabel,
+                'is_today' => $isToday,
+                'is_urgent' => $isUrgent,
                 'status' => $trx->status,
                 'kitchen_status' => $status,
                 'grand_total' => (float) $trx->grand_total,
                 'created_at' => $trx->created_at->toISOString(),
-                'created_at_formatted' => $trx->created_at->format('H:i').' WIB',
-                'elapsed_minutes' => (int) $trx->created_at->diffInMinutes(now()),
                 'items' => $trx->items->map(fn ($item) => [
                     'id' => $item->id,
                     'name' => $item->product_name ?? $item->product?->name,
@@ -121,6 +202,10 @@ class KitchenController extends Controller
             'selectedRestoId' => $request->input('resto_id'),
             'restos' => $restos,
             'storeName' => $storeName,
+            'filters' => [
+                'date_filter' => $dateFilter,
+                'search' => $search,
+            ],
         ]);
     }
 

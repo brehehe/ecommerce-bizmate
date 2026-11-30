@@ -166,7 +166,7 @@
                 style="background-color: {primary};"
             >
                 <i class="ti ti-shopping-cart text-base"></i>
-                {isFoodPick ? '+ Nampan' : '+ Keranjang'}
+                {isFoodPick ? 'Buat Pesanan' : '+ Keranjang'}
             </button>
             <button
                 onclick={() => buyNow()}

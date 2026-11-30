@@ -61,6 +61,21 @@ beforeEach(function () {
 });
 
 test('storefront homepage shares culinary directory data when IS_FOODPICK is true', function () {
+    $secondSeller = User::create([
+        'name' => 'Resto Dua',
+        'email' => 'dua@resto.com',
+        'password' => bcrypt('password'),
+        'is_seller' => true,
+        'store_slug' => 'resto-dua',
+    ]);
+    RestoProfile::create([
+        'user_id' => $secondSeller->id,
+        'resto_name' => 'Resto Dua',
+        'slug' => 'resto-dua',
+        'culinary_category' => 'Minuman',
+        'approval_status' => 'approved',
+    ]);
+
     $response = $this->get('/');
 
     $response->assertStatus(200);

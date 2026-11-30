@@ -80,7 +80,7 @@
         delivery_fee_base: restoProfile?.delivery_fee_base ?? 10000,
         delivery_free_min_order: restoProfile?.delivery_free_min_order ?? 0,
         allow_pickup: restoProfile?.allow_pickup ?? true,
-        allow_delivery: restoProfile?.allow_delivery ?? true,
+        allow_delivery: false,
         is_open_now: restoProfile?.is_open_now ?? true,
         operating_hours: resolveOperatingHours(restoProfile?.operating_hours),
         payment_methods: {
@@ -474,7 +474,7 @@
                         </div>
 
                         <div class="text-[11px] text-slate-500 flex items-center justify-between pt-1">
-                            <span>*Koordinat GPS digunakan untuk kalkulasi jarak radius kurir resto ke rumah pembeli.</span>
+                            <span>*Koordinat GPS digunakan untuk penunjuk lokasi dapur/resto di peta saat pelanggan mengambil pesanan.</span>
                             {#if form.latitude && form.longitude}
                                 <a
                                     href="https://www.google.com/maps/search/?api=1&query={form.latitude},{form.longitude}"
@@ -489,11 +489,11 @@
                         </div>
                     </div>
 
-                    <!-- Section 3: Waktu Masak & Layanan Pengantaran -->
+                    <!-- Section 3: Waktu Masak & Layanan Pickup Resto -->
                     <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs space-y-4">
                         <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
-                            <i class="ti ti-moped text-slate-600"></i>
-                            <span>3. Waktu Memasak & Pengantaran Kurir Resto</span>
+                            <i class="ti ti-tools-kitchen-2 text-slate-600"></i>
+                            <span>3. Waktu Memasak & Layanan Pickup Resto</span>
                         </h2>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -515,132 +515,21 @@
                                         Menit
                                     </span>
                                 </div>
-                                <span class="text-[11px] text-slate-400 mt-1 block">Waktu dapur untuk menyiapkan dan membungkus makanan.</span>
+                                <span class="text-[11px] text-slate-400 mt-1 block">Waktu dapur untuk menyiapkan dan membungkus makanan pesanan.</span>
                             </div>
 
-                            <div>
-                                <label for="max_delivery_radius_km" class="block text-xs font-semibold text-slate-700 mb-1">
-                                    Radius Maksimal Kurir Resto (KM)
-                                </label>
-                                <div class="relative">
+                            <div class="flex flex-col justify-end">
+                                <label class="flex items-start gap-2.5 p-3 rounded-lg border border-emerald-200 bg-emerald-50/50 cursor-pointer">
                                     <input
-                                        id="max_delivery_radius_km"
-                                        type="number"
-                                        step="0.5"
-                                        min="1"
-                                        max="50"
-                                        bind:value={form.max_delivery_radius_km}
-                                        class="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 pr-12 text-sm text-slate-700 focus:border-slate-400 focus:outline-none transition-colors"
+                                        type="checkbox"
+                                        bind:checked={form.allow_pickup}
+                                        class="mt-0.5 rounded text-emerald-600 focus:ring-0"
                                     />
-                                    <span class="absolute right-3 top-2 text-xs text-slate-400">
-                                        KM
-                                    </span>
-                                </div>
-                                <span class="text-[11px] text-slate-400 mt-1 block">Jarak tempuh terjauh kurir resto internal.</span>
-                            </div>
-                        </div>
-
-                        <!-- Skema Tarif Pengantaran -->
-                        <div class="pt-3 border-t border-slate-100 space-y-3">
-                            <span class="block text-xs font-semibold text-slate-800">
-                                Skema Ongkos Kirim Kurir Resto
-                            </span>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                <div>
-                                    <label for="delivery_fee_type" class="block text-[11px] font-medium text-slate-600 mb-1">
-                                        Tipe Perhitungan Tarif
-                                    </label>
-                                    <select
-                                        id="delivery_fee_type"
-                                        bind:value={form.delivery_fee_type}
-                                        class="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700 focus:border-slate-400 focus:outline-none transition-colors cursor-pointer"
-                                    >
-                                        <option value="flat">Tarif Flat (Sama Rata)</option>
-                                        <option value="per_km">Tarif Berdasarkan Jarak (Per KM)</option>
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label for="delivery_fee_base" class="block text-[11px] font-medium text-slate-600 mb-1">
-                                        {form.delivery_fee_type === 'per_km' ? 'Biaya Ongkir Per KM (Rp)' : 'Tarif Ongkir Flat (Rp)'}
-                                    </label>
-                                    <div class="relative">
-                                        <span class="absolute left-3 top-2 text-xs text-slate-400">Rp</span>
-                                        <input
-                                            id="delivery_fee_base"
-                                            type="number"
-                                            min="0"
-                                            step="500"
-                                            bind:value={form.delivery_fee_base}
-                                            class="h-9 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-xs text-slate-700 focus:border-slate-400 focus:outline-none transition-colors"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label for="delivery_free_min_order" class="block text-[11px] font-medium text-slate-600 mb-1">
-                                        Gratis Ongkir Min. Belanja (Rp)
-                                    </label>
-                                    <div class="relative">
-                                        <span class="absolute left-3 top-2 text-xs text-slate-400">Rp</span>
-                                        <input
-                                            id="delivery_free_min_order"
-                                            type="number"
-                                            min="0"
-                                            step="1000"
-                                            placeholder="0 = tidak ada gratis ongkir"
-                                            bind:value={form.delivery_free_min_order}
-                                            class="h-9 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-xs text-slate-700 focus:border-slate-400 focus:outline-none transition-colors"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Checkboxes for Delivery and Pickup -->
-                        <div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-100">
-                            <label class="flex items-start gap-2.5 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    bind:checked={form.allow_pickup}
-                                    class="mt-0.5 rounded text-slate-900 focus:ring-0"
-                                />
-                                <div>
-                                    <div class="text-xs font-semibold text-slate-800">Izinkan Ambil di Resto</div>
-                                    <div class="text-[11px] text-slate-500">Bungkus (Takeaway) atau Makan di Tempat (Dine-In)</div>
-                                </div>
-                            </label>
-
-                            <label class="flex items-start gap-2.5 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    bind:checked={form.allow_delivery}
-                                    class="mt-0.5 rounded text-slate-900 focus:ring-0"
-                                />
-                                <div>
-                                    <div class="text-xs font-semibold text-slate-800">Izinkan Kurir Resto</div>
-                                    <div class="text-[11px] text-slate-500">Diantar armada kurir internal resto</div>
-                                </div>
-                            </label>
-
-                            <!-- Quick link to Courier Management -->
-                            <div class="col-span-1 sm:col-span-2 p-3 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between text-xs flex-wrap gap-2">
-                                <div class="flex items-center gap-2 text-slate-700">
-                                    <i class="ti ti-moped text-base text-slate-500"></i>
                                     <div>
-                                        <span class="font-bold">Portal & Armada Kurir Resto:</span>
-                                        <span class="text-slate-500 block text-[11px]">Kurir resto login di <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono">/kurir/login</code> untuk mengantar makanan.</span>
+                                        <div class="text-xs font-bold text-slate-900">Layanan Ambil di Resto (Pickup)</div>
+                                        <div class="text-[11px] text-slate-600">Tersedia untuk Bawa Pulang (Takeaway) dan Makan di Tempat (Dine-In).</div>
                                     </div>
-                                </div>
-                                <Link
-                                    href="/admin/courier-dispatch"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition hover:opacity-90 shrink-0 shadow-2xs"
-                                    style="background-color: {secondary};"
-                                >
-                                    <i class="ti ti-users-group"></i>
-                                    <span>Kelola Armada Kurir</span>
-                                </Link>
+                                </label>
                             </div>
                         </div>
                     </div>

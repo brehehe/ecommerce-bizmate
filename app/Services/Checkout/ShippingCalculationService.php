@@ -158,14 +158,47 @@ class ShippingCalculationService
 
             if ($distance !== null) {
                 $roundUp = Setting::where('key', 'store_courier_round_up')->value('value') === '1' || $isFoodPick;
-                $calcDist = $roundUp ? ceil(max(1, $distance)) : max(0.5, $distance);
+                $calcDist = $roundUp ? ceil(max(1, $distance)) : $distance;
 
-                if ($deliveryFeeType === 'per_km' || (! $isFoodPick && Setting::where('key', 'store_courier_type')->value('value') === 'radius')) {
-                    $fee = round($baseFee * $calcDist);
-                    $description = 'Tarif per km (Rp '.number_format($baseFee, 0, ',', '.').'/km)';
+                if ($isFoodPick) {
+                    if ($deliveryFeeType === 'per_km') {
+                        $fee = round($baseFee * $calcDist);
+                        $description = 'Tarif per km (Rp '.number_format($baseFee, 0, ',', '.').'/km)';
+                    } else {
+                        $fee = $baseFee;
+                        $description = 'Tarif Flat Kurir Resto';
+                    }
                 } else {
-                    $fee = $baseFee;
-                    $description = 'Tarif Flat Kurir Resto';
+                    $type = Setting::where('key', 'store_courier_type')->value('value') ?? 'flat';
+                    if ($type === 'radius') {
+                        $perKmFee = (float) (Setting::where('key', 'store_courier_per_km_fee')->value('value') ?? 0);
+                        $fee = round($perKmFee * $calcDist);
+                        $description = 'Tarif Berdasarkan Radius (per Km)';
+                    } elseif ($type === 'radius_tiered') {
+                        $tieredRatesVal = Setting::where('key', 'store_courier_tiered_rates')->value('value');
+                        $tieredRates = $tieredRatesVal ? json_decode($tieredRatesVal, true) : [];
+                        if (! is_array($tieredRates)) {
+                            $tieredRates = [];
+                        }
+
+                        usort($tieredRates, fn ($a, $b) => ((float) ($a['max_distance'] ?? 0)) <=> ((float) ($b['max_distance'] ?? 0)));
+
+                        $fee = null;
+                        foreach ($tieredRates as $tier) {
+                            if ($calcDist <= (float) ($tier['max_distance'] ?? 0)) {
+                                $fee = (float) ($tier['fee'] ?? 0);
+                                break;
+                            }
+                        }
+
+                        if ($fee === null) {
+                            $fee = ! empty($tieredRates) ? (float) (end($tieredRates)['fee'] ?? 0) : 0.0;
+                        }
+                        $description = 'Tarif Berdasarkan Radius Bertingkat (Tiered)';
+                    } else {
+                        $fee = (float) (Setting::where('key', 'store_courier_flat_fee')->value('value') ?? 0);
+                        $description = 'Tarif Flat (Sama Rata)';
+                    }
                 }
                 $note = 'Jarak pengiriman: '.round($distance, 1).' km.';
             } else {

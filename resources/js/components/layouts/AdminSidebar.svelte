@@ -306,11 +306,6 @@
                 'ti-tools-kitchen-2',
                 'Dapur / KDS',
             )}
-            {@render NavItem(
-                '/admin/courier-dispatch',
-                'ti-moped',
-                'Kurir Pengantaran',
-            )}
             {#if !isSeller}
                 {@render NavItem(
                     '/admin/restos',
@@ -462,7 +457,9 @@
                             '/admin/reports/customers',
                             'Pelanggan',
                         )}
-                        {@render SubNavItem('/admin/reports/couriers', 'Kurir')}
+                        {#if !isFoodPick}
+                            {@render SubNavItem('/admin/reports/couriers', 'Kurir')}
+                        {/if}
                     {/if}
                     {@render SubNavItem(
                         '/admin/reports/profit-loss',
@@ -562,17 +559,19 @@
                             'Pelanggan',
                         )}
                     {/if}
-                    {@render SubNavItem(
-                        '/admin/master-data/couriers',
-                        isFoodPick ? 'Kurir Resto' : 'Kurir',
-                    )}
-                    {#if !isSeller}
-                        {#if isLogisticEnabled}
+                    {#if !isFoodPick}
+                        {@render SubNavItem(
+                            '/admin/master-data/couriers',
+                            'Kurir',
+                        )}
+                        {#if !isSeller && isLogisticEnabled}
                             {@render SubNavItem(
                                 '/admin/master-data/logistic-api',
                                 'Logistik API',
                             )}
                         {/if}
+                    {/if}
+                    {#if !isSeller}
                         {@render SubNavItem(
                             '/admin/master-data/payment-methods',
                             'Metode Bayar',

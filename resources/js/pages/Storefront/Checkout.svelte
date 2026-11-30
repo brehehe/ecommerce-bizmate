@@ -167,15 +167,26 @@
         isGuestCheckout = false,
         isFoodPick = false,
         foodpick = null,
+        restoProfile = null,
     } = $props();
 
     const storeSettings = $derived((page.props as any).settings || {});
     const isFoodPickMode = $derived(
         Boolean(
             isFoodPick ||
-            storeSettings.is_foodpick ||
-            (page.props as any).app_config?.is_foodpick,
+                (page.props as any).isFoodPick ||
+                (page.props as any).is_foodpick ||
+                storeSettings.is_foodpick ||
+                (page.props as any).app_config?.is_foodpick ||
+                cartItems?.[0]?.product?.is_foodpick ||
+                Boolean(restoProfile) ||
+                Boolean((page.props as any).restoProfile),
         ),
+    );
+    const currentResto = $derived(
+        restoProfile ||
+            (page.props as any).restoProfile ||
+            (cartItems?.[0]?.product?.user?.resto_profile ?? null),
     );
     const foodpickConfig = $derived(
         foodpick ||
@@ -575,6 +586,9 @@
 
     // Shipping
     const availableCouriers = $derived.by(() => {
+        if (isFoodPickMode) {
+            return ['self_pickup'];
+        }
         const hideExpedition =
             isFoodPickMode && (foodpickConfig.hide_expedition ?? true);
         const list =
@@ -582,13 +596,8 @@
                 ? couriers.map((c: any) => c.code)
                 : [];
 
-        const allowStoreCourier = isFoodPickMode
-            ? (foodpickConfig.allow_store_courier ?? true)
-            : Boolean(storeSettings.store_courier_enabled);
-
-        const allowSelfPickup = isFoodPickMode
-            ? (foodpickConfig.allow_self_pickup ?? true)
-            : Boolean(storeSettings.self_pickup_enabled);
+        const allowStoreCourier = Boolean(storeSettings.store_courier_enabled);
+        const allowSelfPickup = Boolean(storeSettings.self_pickup_enabled);
 
         if (allowStoreCourier) {
             list.push('store_courier');
@@ -607,19 +616,32 @@
             },
             {},
         );
-        labels['store_courier'] = isFoodPickMode
-            ? 'Kurir Resto / Pengantaran'
-            : 'Kurir Toko';
+        labels['store_courier'] = 'Kurir Toko';
         labels['self_pickup'] = isFoodPickMode
             ? 'Ambil di Resto / Takeaway'
             : 'Ambil di Toko';
         return labels;
     });
 
-    let selectedCourier = $state('');
+    let selectedCourier = $state('self_pickup');
     const selectedCourierId = $derived(
         couriers.find((c: any) => c.code === selectedCourier)?.id ?? null,
     );
+
+    $effect(() => {
+        if (isFoodPickMode) {
+            if (selectedCourier !== 'self_pickup') {
+                selectedCourier = 'self_pickup';
+            }
+            if (!selectedShipping) {
+                selectedShipping = {
+                    service: 'Ambil di Resto (Pickup)',
+                    description: 'Takeaway / Dine-In',
+                    cost: [{ value: 0, etd: '0' }],
+                };
+            }
+        }
+    });
 
     // Self Pickup Scheduling State & Slot Calculations
     let pickupDate = $state('');
@@ -661,6 +683,16 @@
     ];
 
     function getStoreHoursForDate(d: Date) {
+        const dayKey = daysKeys[d.getDay()];
+        if (isFoodPickMode && currentResto?.operating_hours?.[dayKey]) {
+            const rh = currentResto.operating_hours[dayKey];
+            if (rh.is_closed) return null;
+            return {
+                active: true,
+                open: rh.open || '08:00',
+                close: rh.close || '21:00',
+            };
+        }
         if (storeSettings.holiday_mode) return null;
         if (storeSettings.always_open) {
             return { active: true, open: '08:00', close: '21:30' };
@@ -668,7 +700,6 @@
         if (!storeSettings.operational_hours) {
             return { active: true, open: '08:00', close: '21:00' };
         }
-        const dayKey = daysKeys[d.getDay()];
         const dayConfig = storeSettings.operational_hours[dayKey];
         if (!dayConfig || !dayConfig.active) return null;
         return {
@@ -1060,8 +1091,14 @@
             const nextNotes = { ...itemNotes };
             for (const it of cartItems) {
                 if (it.id && nextNotes[it.id] === undefined && it.note) {
-                    nextNotes[it.id] = it.note;
-                    updated = true;
+                    const isModifierString =
+                        it.note.includes(':') ||
+                        it.note.includes('|') ||
+                        Boolean(it.selected_modifiers);
+                    if (!isModifierString) {
+                        nextNotes[it.id] = it.note;
+                        updated = true;
+                    }
                 }
             }
             if (updated) {
@@ -1785,16 +1822,11 @@
             resto_id: cartItems?.[0]?.product?.user_id ?? null,
             fulfillment_type:
                 selectedCourier === 'self_pickup'
-                    ? pickupSubtype === 'dine_in'
-                        ? 'dine_in'
-                        : 'self_pickup'
+                    ? 'self_pickup'
                     : 'store_courier',
             pickup_type:
-                selectedCourier === 'self_pickup' ? pickupSubtype : 'delivery',
-            table_number:
-                selectedCourier === 'self_pickup' && pickupSubtype === 'dine_in'
-                    ? tableNumber.trim()
-                    : null,
+                selectedCourier === 'self_pickup' ? 'takeaway' : 'delivery',
+            table_number: null,
             scheduled_date:
                 selectedCourier === 'self_pickup' ? pickupDate : null,
             scheduled_time_slot:
@@ -1980,6 +2012,7 @@
             (!isDigitalOnly &&
                 selectedCourier !== 'self_pickup' &&
                 !selectedShipping) ||
+            (selectedCourier === 'self_pickup' && (!pickupDate || !pickupTime)) ||
             !isStoreOpen,
     );
 </script>
@@ -1991,6 +2024,7 @@
     {storeLogo}
     hideMobileFooter={true}
     hideMobileBottomNav={true}
+    hideMobileHeader={true}
 >
     <div class="min-h-dvh bg-slate-50">
         <CheckoutHeader />
@@ -2006,17 +2040,231 @@
                         {isPromoExpiringSoon}
                     />
 
-                    {#if isGuest}
-                        <GuestCustomerSection
-                            {primary}
-                            bind:guestName
-                            bind:guestPhone
-                            bind:guestEmail
-                        />
-                    {/if}
+                    {#if isFoodPickMode}
+                        <!-- 1. INFORMASI PEMESAN -->
+                        {#if isGuest}
+                            <GuestCustomerSection
+                                {primary}
+                                bind:guestName
+                                bind:guestPhone
+                                bind:guestEmail
+                            />
+                        {:else}
+                            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4">
+                                <div class="flex items-center justify-between mb-3">
+                                    <div class="flex items-center gap-2">
+                                        <i class="ti ti-user-check text-lg" style="color:{primary}"></i>
+                                        <span class="font-bold text-slate-800 text-sm">Informasi Kontak Pemesan</span>
+                                    </div>
+                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        Pelanggan
+                                    </span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                                    <div class="bg-slate-50/80 rounded-xl p-2.5 border border-slate-100">
+                                        <span class="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">Nama</span>
+                                        <span class="font-bold text-slate-800">{authUser?.name || '-'}</span>
+                                    </div>
+                                    <div class="bg-slate-50/80 rounded-xl p-2.5 border border-slate-100">
+                                        <span class="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">WhatsApp / No. HP</span>
+                                        <span class="font-bold text-slate-800">{authUser?.phone_number || authUser?.phone || '-'}</span>
+                                    </div>
+                                    <div class="bg-slate-50/80 rounded-xl p-2.5 border border-slate-100">
+                                        <span class="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">Email</span>
+                                        <span class="font-bold text-slate-800 truncate block">{authUser?.email || '-'}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        {/if}
 
-                    {#if !isDigitalOnly}
-                        <!-- Address Section -->
+                        <!-- 2. PRODUK / MENU DIPESAN -->
+                        <ProductListSection
+                            {primary}
+                            {cartItems}
+                            {subtotal}
+                            {eligibleBundlingPromos}
+                            bind:itemNotes
+                            isFoodPickMode={true}
+                            {fmt}
+                            {getCartItemImage}
+                            {formatImagePath}
+                        />
+
+                        <!-- 3. METODE PENGAMBILAN & JADWAL RESTO -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                            <div class="py-3.5 px-4 flex items-center justify-between border-b border-slate-100 bg-slate-50/60">
+                                <div class="flex items-center gap-2.5">
+                                    <div
+                                        class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                                        style="background-color: {primary}18; color: {primary};"
+                                    >
+                                        <i class="ti ti-building-store text-base"></i>
+                                    </div>
+                                    <div>
+                                        <h2 class="font-bold text-slate-900 text-sm leading-tight">Pengambilan di Resto</h2>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">Ambil pesanan langsung di gerai resto (Takeaway)</p>
+                                    </div>
+                                </div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    Gratis Ongkir
+                                </span>
+                            </div>
+
+                            <div class="p-4 space-y-4">
+                                <!-- Resto Location Details -->
+                                <div class="p-3.5 bg-slate-50/70 rounded-xl border border-slate-100 flex items-start justify-between gap-3 flex-wrap sm:flex-nowrap">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-2 flex-wrap mb-1">
+                                            <p class="text-xs font-bold text-slate-900">
+                                                {currentResto?.resto_name || storeSettings.store_name || storeName}
+                                            </p>
+                                            {#if currentResto?.culinary_category}
+                                                <span class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded-full">
+                                                    {currentResto.culinary_category}
+                                                </span>
+                                            {/if}
+                                            {#if currentResto?.avg_prep_time_minutes}
+                                                <span class="inline-flex items-center gap-1 text-amber-700 font-bold bg-amber-50/80 px-2 py-0.5 rounded-full border border-amber-200/60 text-[10.5px]">
+                                                    <i class="ti ti-flame text-xs"></i>
+                                                    Masak ~{currentResto.avg_prep_time_minutes} mnt
+                                                </span>
+                                            {/if}
+                                        </div>
+                                        <p class="text-[11px] text-slate-600 leading-relaxed font-normal">
+                                            {currentResto?.address || storeSettings.store_address || 'Alamat resto belum ditentukan'}
+                                        </p>
+                                    </div>
+                                    {#if currentResto?.latitude && currentResto?.longitude}
+                                        <a
+                                            href={`https://www.google.com/maps/search/?api=1&query=${currentResto.latitude},${currentResto.longitude}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-white border border-slate-200 text-slate-700 hover:text-blue-600 hover:border-blue-300 transition shadow-2xs shrink-0"
+                                        >
+                                            <i class="ti ti-map-pin text-xs text-rose-500"></i>
+                                            Buka Peta
+                                        </a>
+                                    {:else if currentResto?.address || storeSettings.store_address}
+                                        <a
+                                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(currentResto?.address || storeSettings.store_address)}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-white border border-slate-200 text-slate-700 hover:text-blue-600 hover:border-blue-300 transition shadow-2xs shrink-0"
+                                        >
+                                            <i class="ti ti-map-pin text-xs text-rose-500"></i>
+                                            Buka Peta
+                                        </a>
+                                    {/if}
+                                </div>
+
+                                <!-- Schedule Selection -->
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center gap-1.5">
+                                            <i class="ti ti-calendar-time text-base" style="color:{primary}"></i>
+                                            <span class="text-xs font-bold text-slate-900">Jadwal Kesiapan / Pengambilan</span>
+                                        </div>
+                                        <span class="text-[10px] font-semibold text-slate-500">
+                                            Interval slot {foodpickConfig?.slot_interval_minutes || 15} menit
+                                        </span>
+                                    </div>
+
+                                    <!-- Date Pills -->
+                                    <div>
+                                        <span class="block text-[11px] font-semibold text-slate-600 mb-1.5">
+                                            Pilih Hari Pengambilan:
+                                        </span>
+                                        {#if availablePickupDates.length > 0}
+                                            <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
+                                                {#each availablePickupDates as d}
+                                                    <button
+                                                        type="button"
+                                                        onclick={() => (pickupDate = d.dateStr)}
+                                                        class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border cursor-pointer {pickupDate === d.dateStr
+                                                            ? 'text-white border-transparent shadow-xs'
+                                                            : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'}"
+                                                        style={pickupDate === d.dateStr ? `background-color: ${primary};` : ''}
+                                                    >
+                                                        {d.label}
+                                                    </button>
+                                                {/each}
+                                            </div>
+                                        {:else}
+                                            <p class="text-xs text-rose-500 font-medium p-2.5 bg-rose-50 rounded-xl border border-rose-100">
+                                                Resto tidak membuka antrean jadwal pada hari ini.
+                                            </p>
+                                        {/if}
+                                    </div>
+
+                                    <!-- Time Slots Grid -->
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1.5">
+                                            <span class="block text-[11px] font-semibold text-slate-600">
+                                                Pilih Jam Kesiapan:
+                                            </span>
+                                            {#if availablePickupSlots.length > 0}
+                                                <span class="text-[11px] font-semibold text-slate-500">
+                                                    Paling cepat: <strong class="text-slate-800">{availablePickupSlots[0]} WIB</strong>
+                                                </span>
+                                            {/if}
+                                        </div>
+
+                                        {#if availablePickupSlots.length > 0}
+                                            <div class="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-48 overflow-y-auto p-2 bg-slate-50/60 rounded-xl border border-slate-200/80">
+                                                {#each availablePickupSlots as slot}
+                                                    <button
+                                                        type="button"
+                                                        onclick={() => (pickupTime = slot)}
+                                                        class="py-2 px-1 rounded-lg text-xs font-mono font-bold text-center transition border cursor-pointer {pickupTime === slot
+                                                            ? 'text-white border-transparent shadow-xs ring-2'
+                                                            : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'}"
+                                                        style={pickupTime === slot
+                                                            ? `background-color: ${primary}; ring-color: ${withOpacity(primary, 0.25)};`
+                                                            : ''}
+                                                    >
+                                                        {slot}
+                                                    </button>
+                                                {/each}
+                                            </div>
+                                        {:else}
+                                            <div class="p-3 bg-rose-50 rounded-xl border border-rose-100 text-xs text-rose-600 flex items-center gap-1.5">
+                                                <i class="ti ti-alert-circle text-sm shrink-0"></i>
+                                                <span>Jam operasional hari ini telah berakhir. Silakan pilih tanggal berikutnya.</span>
+                                            </div>
+                                        {/if}
+                                    </div>
+
+                                    <!-- Selected Summary Callout -->
+                                    {#if selectedPickupSummary}
+                                        <div class="p-3 bg-emerald-50/70 rounded-xl border border-emerald-200/70 flex items-center gap-2.5 text-xs text-emerald-950">
+                                            <i class="ti ti-clock-check text-emerald-600 text-base shrink-0"></i>
+                                            <div class="min-w-0 flex-1">
+                                                <span class="text-slate-600 font-medium">Pesanan siap diambil:</span>
+                                                <strong class="font-extrabold text-slate-900 ml-1">{selectedPickupSummary}</strong>
+                                            </div>
+                                            <span class="text-[11px] font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-md border border-emerald-200 shrink-0">
+                                                Bebas Ongkir (Rp 0)
+                                            </span>
+                                        </div>
+                                    {/if}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. CATATAN PESANAN DAPUR / KOKI -->
+                        <OrderNotesSection {primary} bind:orderNotes isFoodPickMode={true} />
+                    {:else}
+                        {#if isGuest}
+                            <GuestCustomerSection
+                                {primary}
+                                bind:guestName
+                                bind:guestPhone
+                                bind:guestEmail
+                            />
+                        {/if}
+
+                        {#if !isDigitalOnly}
+                            <!-- Address Section -->
                         <div
                             class="bg-white rounded-2xl shadow-sm border border-slate-100 relative"
                         >
@@ -2834,139 +3082,49 @@
                             <div class="px-4 pt-4 pb-3">
                                 <div class="flex items-center gap-2 mb-3">
                                     <i
-                                        class="ti ti-truck text-lg"
+                                        class="ti {isFoodPickMode ? 'ti-shopping-bag' : 'ti-truck'} text-lg"
                                         style="color:{primary}"
                                     ></i>
                                     <span
                                         class="font-bold text-slate-800 text-sm"
-                                        >Pengiriman</span
+                                        >{isFoodPickMode ? 'Metode Pengambilan Pesanan' : 'Pengiriman'}</span
                                     >
                                 </div>
 
-                                {#if selectedCourier !== 'self_pickup' && !selectedAddress}
+                                {#if !isFoodPickMode && selectedCourier !== 'self_pickup' && !selectedAddress}
                                     <p class="text-xs text-slate-400 italic">
                                         {isGuest
                                             ? 'Isi alamat dan pilih kota/kecamatan tujuan di atas terlebih dahulu untuk mengecek ongkir.'
                                             : 'Pilih alamat terlebih dahulu untuk mengecek ongkir.'}
                                     </p>
                                 {:else}
-                                    <!-- International Shipping Option -->
-                                    <!-- <div class="mb-4 p-3.5 bg-slate-50 border border-slate-100 rounded-2xl">
-                                    <label class="flex items-center justify-between cursor-pointer">
-                                        <div class="flex flex-col">
-                                            <span class="text-xs font-bold text-slate-800">Kirim ke Luar Negeri?</span>
-                                            <span class="text-[10px] text-slate-500">Gunakan Komerce RajaOngkir Internasional</span>
-                                        </div>
-                                        <input
-                                            type="checkbox"
-                                            bind:checked={isInternational}
-                                            class="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4"
-                                            onclick={() => {
-                                                selectedShipping = null;
-                                                shippingOptions = [];
-                                                selectedCourier = '';
-                                                selectedCountryId = '';
-                                            }}
-                                        />
-                                    </label>
-                                    
-                                    {#if isInternational}
-                                        <div class="mt-3">
-                                            <p class="text-xs font-semibold text-slate-500 mb-1.5">Pilih Negara Tujuan</p>
-                                            <div class="relative">
-                                                <select
-                                                    bind:value={selectedCountryId}
-                                                    onchange={() => {
-                                                        selectedShipping = null;
-                                                        shippingOptions = [];
-                                                        if (selectedCourier) fetchShipping();
-                                                    }}
-                                                    class="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-slate-100 transition-all font-medium text-slate-700"
-                                                >
-                                                    <option value="">-- Pilih Negara --</option>
-                                                    {#each internationalCountries as country}
-                                                        <option value={country.country_id}>{country.country_name}</option>
-                                                    {/each}
-                                                </select>
-                                                {#if loadingCountries}
-                                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">Loading...</span>
-                                                {/if}
-                                            </div>
-                                        </div>
-                                    {/if}
-                                </div> -->
-
-                                    <!-- FoodPick Direct Fulfillment Selector -->
+                                    <!-- FoodPick Direct Fulfillment Banner (Pickup Only) -->
                                     {#if isFoodPickMode}
-                                        <div class="mb-4">
-                                            <p
-                                                class="text-xs font-semibold text-slate-500 mb-2"
-                                            >
-                                                Pilihan Pemenuhan Makanan
-                                            </p>
-                                            <div
-                                                class="grid grid-cols-2 gap-2.5"
-                                            >
-                                                <button
-                                                    type="button"
-                                                    onclick={() => {
-                                                        selectedCourier =
-                                                            'store_courier';
-                                                        shippingError = '';
-                                                        fetchShipping();
-                                                    }}
-                                                    class="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl border text-center transition-all cursor-pointer {selectedCourier ===
-                                                    'store_courier'
-                                                        ? 'border-transparent text-white shadow-sm ring-2 ring-offset-2'
-                                                        : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100 hover:border-slate-300'}"
-                                                    style={selectedCourier ===
-                                                    'store_courier'
-                                                        ? `background-color:${primary}; --tw-ring-color:${primary};`
-                                                        : ''}
+                                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3 mb-3">
+                                            <div class="flex items-center gap-3">
+                                                <div
+                                                    class="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0 shadow-2xs"
+                                                    style="background-color: {primary};"
                                                 >
-                                                    <i
-                                                        class="ti ti-moped text-xl"
-                                                    ></i>
-                                                    <span
-                                                        class="text-xs font-bold leading-tight"
-                                                        >Diantar Kurir Resto</span
-                                                    >
-                                                    <span
-                                                        class="text-[10.5px] opacity-80 font-medium"
-                                                        >Diantar ke alamat Anda</span
-                                                    >
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    onclick={() => {
-                                                        selectedCourier =
-                                                            'self_pickup';
-                                                        shippingError = '';
-                                                        fetchShipping();
-                                                    }}
-                                                    class="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl border text-center transition-all cursor-pointer {selectedCourier ===
-                                                    'self_pickup'
-                                                        ? 'border-transparent text-white shadow-sm ring-2 ring-offset-2'
-                                                        : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100 hover:border-slate-300'}"
-                                                    style={selectedCourier ===
-                                                    'self_pickup'
-                                                        ? `background-color:${primary}; --tw-ring-color:${primary};`
-                                                        : ''}
-                                                >
-                                                    <i
-                                                        class="ti ti-shopping-bag text-xl"
-                                                    ></i>
-                                                    <span
-                                                        class="text-xs font-bold leading-tight"
-                                                        >Ambil di Resto</span
-                                                    >
-                                                    <span
-                                                        class="text-[10.5px] opacity-80 font-medium"
-                                                        >Takeaway / Dine-In</span
-                                                    >
-                                                </button>
+                                                    <i class="ti ti-shopping-bag text-xl"></i>
+                                                </div>
+                                                <div>
+                                                    <div class="flex items-center gap-2">
+                                                        <span class="text-xs font-bold text-slate-900">
+                                                            Ambil di Resto (Self-Pickup)
+                                                        </span>
+                                                        <span
+                                                            class="text-[10px] font-bold text-emerald-700 bg-emerald-100/80 border border-emerald-200 px-2 py-0.5 rounded-full"
+                                                        >
+                                                            Gratis Ongkir
+                                                        </span>
+                                                    </div>
+                                                    <p class="text-[11px] text-slate-500 mt-0.5">
+                                                        {pickupSubtype === 'dine_in' ? 'Makan di Tempat (Dine-In)' : 'Bawa Pulang (Takeaway)'} • Disiapkan langsung di dapur resto sesuai jadwal.
+                                                    </p>
+                                                </div>
                                             </div>
+                                            <span class="text-xs font-black text-emerald-600 shrink-0">Rp 0</span>
                                         </div>
                                     {/if}
 
@@ -3164,7 +3322,7 @@
                                         </div>
                                     {:else if shippingOptions.length > 0}
                                         <div
-                                            class="space-y-2 mt-3 max-h-[350px] overflow-y-auto scrollbar-thin pr-1"
+                                            class="space-y-2 mt-3 max-h-[350px] overflow-y-auto scrollbar-thin pr-1 {isFoodPickMode ? 'hidden' : ''}"
                                         >
                                             {#each shippingOptions as opt}
                                                 <button
@@ -3331,6 +3489,7 @@
                         {formatNumber}
                     />
                     <OrderNotesSection {primary} bind:orderNotes />
+                    {/if}
                 </div>
 
                 <!-- Right Column: Payment Method + Summary (desktop only) -->
@@ -3366,6 +3525,7 @@
                         {isCheckoutDisabled}
                         {fmt}
                         {submitCheckout}
+                        {isFoodPickMode}
                     />
                 </div>
             </div>

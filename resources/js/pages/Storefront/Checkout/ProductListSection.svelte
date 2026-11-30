@@ -6,6 +6,7 @@
         subtotal,
         eligibleBundlingPromos,
         itemNotes = $bindable(),
+        isFoodPickMode = false,
         fmt,
         getCartItemImage,
         formatImagePath,
@@ -15,6 +16,7 @@
         subtotal: number;
         eligibleBundlingPromos: any[];
         itemNotes: Record<number, string>;
+        isFoodPickMode?: boolean;
         fmt: (value: number) => string;
         getCartItemImage: (item: any) => string;
         formatImagePath: (path: string | null | undefined) => string;
@@ -22,14 +24,24 @@
 </script>
 
 <div
-    class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden"
+    class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden"
 >
-    <div class="px-4 pt-4 pb-2">
-        <div class="flex items-center gap-2">
-            <i class="ti ti-package text-lg" style="color:{primary}"></i>
-            <span class="font-bold text-slate-800 text-sm"
-                >Produk Dipesan ({cartItems.length} item)</span
+    <div class="py-3.5 px-4 flex items-center justify-between border-b border-slate-100 bg-slate-50/60">
+        <div class="flex items-center gap-2.5">
+            <div
+                class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                style="background-color: {primary}18; color: {primary};"
             >
+                <i class="ti {isFoodPickMode ? 'ti-tools-kitchen-2' : 'ti-package'} text-base"></i>
+            </div>
+            <div>
+                <h2 class="font-bold text-slate-900 text-sm leading-tight">
+                    {isFoodPickMode ? 'Menu Dipesan' : 'Produk Dipesan'}
+                </h2>
+                <p class="text-[11px] text-slate-500 mt-0.5">
+                    {cartItems.length} {isFoodPickMode ? 'menu hidangan' : 'item produk'}
+                </p>
+            </div>
         </div>
     </div>
     <div class="divide-y divide-slate-100">
@@ -94,14 +106,16 @@
                         </div>
                     </div>
                 </div>
-                <div class="mt-2" style="padding-left: 4.25rem;">
-                    <input
-                        type="text"
-                        bind:value={itemNotes[item.id]}
-                        placeholder="Catatan untuk item ini (opsional)..."
-                        class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-slate-300 font-medium"
-                    />
-                </div>
+                {#if !isFoodPickMode}
+                    <div class="mt-2" style="padding-left: 4.25rem;">
+                        <input
+                            type="text"
+                            bind:value={itemNotes[item.id]}
+                            placeholder="Catatan untuk item ini (opsional)..."
+                            class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-slate-300 font-medium"
+                        />
+                    </div>
+                {/if}
             </div>
         {/each}
     </div>

@@ -1,28 +1,58 @@
 const recentToasts = new Map<string, number>();
+let lastToastTimestamp = 0;
+let lastToastType = '';
 
 export function showToast(
     message: string,
     type: 'success' | 'error' | 'warning' | 'info' = 'success',
     position: 'top' | 'bottom' = 'bottom',
 ) {
-    const normalized = message.toLowerCase().replace(/[^a-z0-9]/g, '');
-    const now = Date.now();
-    const lastTime = recentToasts.get(normalized);
+    if (!message || typeof message !== 'string') return;
 
-    if (lastTime && now - lastTime < 1000) {
-        // Skip duplicate toasts triggered within 1 second
+    const trimmedMsg = message.trim();
+    if (!trimmedMsg) return;
+
+    let normalized = trimmedMsg.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    // Canonical keys for common overlapping actions between backend flash and frontend callbacks
+    if (normalized.includes('hapus') && (normalized.includes('keranjang') || normalized.includes('produk') || normalized.includes('item'))) {
+        normalized = 'cart_action_deleted';
+    } else if (normalized.includes('tambah') && (normalized.includes('keranjang') || normalized.includes('produk') || normalized.includes('item'))) {
+        normalized = 'cart_action_added';
+    } else if (normalized.includes('simpan') || normalized.includes('perbarui') || normalized.includes('update')) {
+        normalized = `save_action_${type}`;
+    }
+
+    const now = Date.now();
+
+    // Prevent rapid double triggers of identical type within 700ms (e.g. Inertia onSuccess + session flash)
+    if (type === lastToastType && now - lastToastTimestamp < 700) {
+        return;
+    }
+
+    const lastTime = recentToasts.get(normalized);
+    if (lastTime && now - lastTime < 2500) {
+        // Skip duplicate / overlapping toasts triggered within 2.5 seconds
         return;
     }
 
     recentToasts.set(normalized, now);
+    lastToastTimestamp = now;
+    lastToastType = type;
 
-    // Clean up old entries to prevent memory leaks
+    // Clean up old entries
     if (recentToasts.size > 100) {
         for (const [key, val] of recentToasts.entries()) {
             if (now - val > 5000) {
                 recentToasts.delete(key);
             }
         }
+    }
+
+    // Dismiss any active toast in ALL containers to ensure strictly ONE toast on screen at any time
+    if (typeof document !== 'undefined') {
+        const existingToasts = document.querySelectorAll('.app-toast-item');
+        existingToasts.forEach((el) => el.remove());
     }
 
     const containerId = `toast-container-${position}`;
@@ -34,12 +64,18 @@ export function showToast(
         container.id = containerId;
         container.className =
             position === 'top'
-                ? 'fixed top-4 left-1/2 -translate-x-1/2 md:left-auto md:right-4 md:translate-x-0 z-[9999] flex flex-col gap-3 items-center md:items-end'
-                : 'fixed bottom-4 left-1/2 -translate-x-1/2 md:left-auto md:right-4 md:translate-x-0 z-[9999] flex flex-col gap-3 items-center md:items-end';
+                ? 'fixed top-4 left-1/2 -translate-x-1/2 md:left-auto md:right-4 md:translate-x-0 z-[9999] flex flex-col gap-3 items-center md:items-end pointer-events-none'
+                : 'fixed bottom-4 left-1/2 -translate-x-1/2 md:left-auto md:right-4 md:translate-x-0 z-[9999] flex flex-col gap-3 items-center md:items-end pointer-events-none';
         document.body.appendChild(container);
     }
 
+    // Clear anything left in this container
+    while (container.firstChild) {
+        container.removeChild(container.firstChild);
+    }
+
     const toast = document.createElement('div');
+    toast.className = 'app-toast-item';
     const icon =
         type === 'success'
             ? 'ti-circle-check-filled text-emerald-500'
@@ -54,11 +90,11 @@ export function showToast(
     const endTransform =
         position === 'top' ? '-translate-y-2' : 'translate-y-2';
 
-    toast.className = `flex items-center gap-3 bg-white border border-slate-200 shadow-xl px-4 py-3 rounded-2xl min-w-[260px] max-w-sm transition-all duration-300 ${initTransform} opacity-0`;
+    toast.className = `app-toast-item pointer-events-auto flex items-center gap-3 bg-white border border-slate-200 shadow-xl px-4 py-3 rounded-2xl min-w-[260px] max-w-sm transition-all duration-300 ${initTransform} opacity-0`;
     toast.innerHTML = `
         <i class="ti ${icon} text-xl shrink-0"></i>
-        <p class="text-xs font-bold text-slate-800 flex-grow">${message}</p>
-        <button class="text-slate-400 hover:text-slate-600 transition shrink-0" onclick="this.parentElement.remove()" aria-label="Tutup"><i class="ti ti-x text-sm"></i></button>
+        <p class="text-xs font-bold text-slate-800 flex-grow">${trimmedMsg}</p>
+        <button class="text-slate-400 hover:text-slate-600 transition shrink-0 cursor-pointer p-1" onclick="this.parentElement.remove()" aria-label="Tutup"><i class="ti ti-x text-sm"></i></button>
     `;
 
     // If top position, prepend to make newer toasts appear on top

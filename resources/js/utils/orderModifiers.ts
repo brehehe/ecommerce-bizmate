@@ -42,41 +42,43 @@ export function parseToppingsAndNote(item: any): ParsedToppingsAndNote {
     // 2. Parse note field
     if (item?.note && typeof item.note === 'string') {
         const rawNote = item.note.trim();
+        const segments = rawNote.split('|').map((s: string) => s.trim()).filter(Boolean);
+        const customNoteParts: string[] = [];
 
-        if (rawNote.includes('Catatan:')) {
-            const parts = rawNote.split(/Catatan:/i);
-            const userNote = parts[1]?.trim();
-            if (userNote) {
-                note = userNote;
-            }
-
-            // Fallback for older orders without structured selected_modifiers
-            if (toppings.length === 0 && parts[0]?.trim()) {
-                const modParts = parts[0].split('|').map((s: string) => s.trim()).filter(Boolean);
-                for (const mp of modParts) {
-                    toppings.push({ group: null, name: mp, price: 0, text: mp });
-                }
-            }
-        } else if (toppings.length === 0) {
-            if (rawNote.includes('|')) {
-                // Serialized modifiers string (no real user note)
-                const modParts = rawNote.split('|').map((s: string) => s.trim()).filter(Boolean);
-                for (const mp of modParts) {
-                    toppings.push({ group: null, name: mp, price: 0, text: mp });
+        for (const seg of segments) {
+            const catatanMatch = seg.match(/^Catatan:\s*(.+)$/i);
+            if (catatanMatch) {
+                const candidate = catatanMatch[1].trim();
+                const isMod = toppings.some(
+                    (t) =>
+                        candidate.toLowerCase() === t.name.toLowerCase() ||
+                        (t.group && candidate.toLowerCase().includes(t.group.toLowerCase())) ||
+                        candidate.toLowerCase().includes(t.name.toLowerCase())
+                );
+                if (!isMod && candidate) {
+                    customNoteParts.push(candidate);
                 }
             } else {
-                // Pure customer note without modifiers
-                note = rawNote;
+                const isMod = toppings.some(
+                    (t) =>
+                        seg.toLowerCase().includes(t.name.toLowerCase()) ||
+                        (t.group && seg.toLowerCase().includes(t.group.toLowerCase()))
+                );
+                if (!isMod && toppings.length > 0) {
+                    customNoteParts.push(seg);
+                } else if (toppings.length === 0) {
+                    if (seg.includes(':')) {
+                        const [g, ...rest] = seg.split(':');
+                        toppings.push({ group: g.trim(), name: rest.join(':').trim(), price: 0, text: seg });
+                    } else {
+                        customNoteParts.push(seg);
+                    }
+                }
             }
-        } else {
-            // selected_modifiers already populated toppings.
-            // Check if rawNote is simply the serialized modifier string or an actual customer note.
-            const isJustModifiers = rawNote.includes('|') ||
-                toppings.some((t) => rawNote.includes(t.name) || (t.group && rawNote.includes(t.group)));
+        }
 
-            if (!isJustModifiers && rawNote) {
-                note = rawNote;
-            }
+        if (customNoteParts.length > 0) {
+            note = customNoteParts.join(' | ');
         }
     }
 

@@ -55,15 +55,23 @@
 </script>
 
 <div
-    class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden"
+    class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden"
 >
-    <div class="px-4 pt-4 pb-2">
-        <div class="flex items-center gap-2 mb-3">
-            <i class="ti ti-credit-card text-lg" style="color:{primary}"></i>
-            <span class="font-bold text-slate-800 text-sm"
-                >Metode Pembayaran</span
+    <div class="py-3.5 px-4 flex items-center justify-between border-b border-slate-100 bg-slate-50/60">
+        <div class="flex items-center gap-2.5">
+            <div
+                class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                style="background-color: {primary}18; color: {primary};"
             >
+                <i class="ti ti-wallet text-base"></i>
+            </div>
+            <div>
+                <h2 class="font-bold text-slate-900 text-sm leading-tight">Metode Pembayaran</h2>
+                <p class="text-[11px] text-slate-500 mt-0.5">Pilih cara pembayaran pesanan</p>
+            </div>
         </div>
+    </div>
+    <div class="p-4">
         <div class="space-y-2">
             {#each visiblePaymentMethods as paymentMethod (paymentMethod.id)}
                 <button
@@ -324,5 +332,4 @@
             </div>
         {/if}
     </div>
-    <div class="pb-4"></div>
 </div>

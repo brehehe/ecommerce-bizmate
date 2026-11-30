@@ -97,13 +97,47 @@ test('storefront seller store page lists the seller products', function () {
         ->assertOk()
         ->assertInertia(function (Assert $page) use ($sellerProduct) {
             $page->component('Storefront/SellerStore')
-                ->has('products.data', 1)
-                ->where('products.data.0.name', 'Sepatu Hasbi')
-                ->where('products.data.0.id', $sellerProduct->id)
-                ->where('products.total', 1)
+                ->has('products', 1)
+                ->where('products.0.name', 'Sepatu Hasbi')
+                ->where('products.0.id', $sellerProduct->id)
                 ->where('filters.q', '')
                 ->where('filters.sort', 'latest');
         });
+});
+
+test('storefront seller store page returns every product without pagination', function () {
+    $category = Category::create(['name' => 'Menu', 'slug' => 'menu']);
+
+    $seller = User::factory()->create([
+        'is_seller' => true,
+        'is_active' => true,
+        'store_slug' => 'resto-tunggal',
+    ]);
+
+    foreach (range(1, 13) as $number) {
+        $product = Product::create([
+            'name' => "Menu {$number}",
+            'slug' => "menu-{$number}",
+            'sku' => "MENU-{$number}",
+            'category_id' => $category->id,
+            'user_id' => $seller->id,
+            'active' => true,
+            'listing_expires_at' => now()->addDays(30),
+        ]);
+
+        $product->productPrice()->create([
+            'product_id' => $product->id,
+            'price' => 10000 + $number,
+        ]);
+    }
+
+    $this->get('/resto-tunggal')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Storefront/SellerStore')
+            ->has('products', 13)
+            ->missing('products.data')
+        );
 });
 
 test('storefront seller store page allows store owner to access product create', function () {

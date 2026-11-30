@@ -37,10 +37,10 @@
 
         {#if info.note}
             <div class={info.toppings.length > 0 ? 'mt-1' : ''}>
-                <p class="font-semibold text-slate-700 dark:text-slate-300">Catatan :</p>
-                <p class="text-slate-600 dark:text-slate-400 italic pl-0.5 leading-relaxed whitespace-pre-line">
-                    {info.note}
-                </p>
+                <div class="inline-flex items-baseline gap-1 text-[11px] text-amber-900 bg-amber-50/90 border border-amber-200/70 rounded px-2 py-0.5">
+                    <span class="font-bold not-italic">Catatan:</span>
+                    <span class="italic leading-snug whitespace-pre-line">{info.note}</span>
+                </div>
             </div>
         {/if}
     </div>

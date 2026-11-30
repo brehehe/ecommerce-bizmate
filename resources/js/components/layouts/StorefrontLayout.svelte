@@ -1758,17 +1758,18 @@
                                 <i class="ti ti-shopping-bag"></i>
                             </div>
                         {/if}
-                        <!-- <span class="font-outfit font-black text-xl text-white tracking-tight">{storeName}</span> -->
+                        <span class="font-outfit font-black text-xl text-white tracking-tight">{storeName}</span>
                     </Link>
                 </div>
 
                 <!-- Search bar (desktop) -->
-                <!-- svelte-ignore a11y_no_static_element_interactions -->
-                <div
-                    class="flex-grow max-w-3xl lg:max-w-4xl mx-6 relative"
-                    onkeydown={handleSuggestionKeydown}
-                    data-search-container="true"
-                >
+                {#if !isFoodPick}
+                    <!-- svelte-ignore a11y_no_static_element_interactions -->
+                    <div
+                        class="flex-grow max-w-3xl lg:max-w-4xl mx-6 relative"
+                        onkeydown={handleSuggestionKeydown}
+                        data-search-container="true"
+                    >
                     <form onsubmit={handleSearch}>
                         <div
                             class="relative flex items-center bg-white/20 hover:bg-white/25 focus-within:bg-white/25 border border-white/30 rounded-xl transition shadow-xs"
@@ -1958,6 +1959,7 @@
                         </div>
                     {/if}
                 </div>
+                {/if}
 
                 <!-- Right actions (desktop) -->
                 <div class="flex items-center gap-2.5 lg:gap-3.5 shrink-0">
@@ -2521,26 +2523,6 @@
                     0.85,
                 )});"
             >
-                <!-- Logo / Store name (Ubah 'hidden' menjadi 'flex' jika ingin menampilkannya kembali) -->
-                <Link
-                    href="/"
-                    prefetch
-                    class="hidden items-center gap-2 shrink-0"
-                >
-                    {#if storeLogo}
-                        <img
-                            src={storeLogo}
-                            alt={storeName}
-                            class="h-7 w-auto"
-                        />
-                    {:else}
-                        <i class="ti ti-shopping-bag text-white text-2xl"></i>
-                    {/if}
-                    <span class="font-outfit font-black text-base text-white"
-                        >{storeName}</span
-                    >
-                </Link>
-
                 <!-- Back / Home Button (Mobile) -->
                 {#if page.url.split('?')[0] !== '/'}
                     {@const currentPath = page.url.split('?')[0]}
@@ -2572,195 +2554,243 @@
                     {/if}
                 {/if}
 
-                <!-- Mobile search bar -->
-                <!-- svelte-ignore a11y_no_static_element_interactions -->
-                <div
-                    class="flex-grow relative"
-                    onkeydown={handleSuggestionKeydown}
-                    data-search-container="true"
-                >
-                    <form onsubmit={handleSearch}>
-                        <div
-                            class="relative flex items-center bg-white/20 hover:bg-white/25 focus-within:bg-white/25 border border-white/30 rounded-xl transition shadow-xs"
-                        >
-                            <input
-                                type="text"
-                                bind:value={searchQuery}
-                                placeholder={isFoodPick ? "Cari menu atau resto..." : "Cari produk, brand..."}
-                                oninput={handleSearchInput}
-                                onfocus={() => {
-                                    if (searchQuery.length >= 2)
-                                        showSuggestions = true;
-                                }}
-                                class="w-full pl-3.5 pr-9 py-1.5 text-xs sm:text-sm bg-transparent text-white placeholder-white/70 focus:outline-none"
-                                autocomplete="off"
+                {#if isFoodPick}
+                    <!-- Logo / Store name (Gantikan search bar di mobile) -->
+                    <Link
+                        href="/"
+                        prefetch
+                        class="flex items-center gap-2 flex-grow min-w-0 py-0.5"
+                    >
+                        {#if storeLogo}
+                            <img
+                                src={storeLogo}
+                                alt={storeName}
+                                class="h-8 max-h-8 w-auto object-contain rounded-md"
                             />
-                            <button
-                                type="submit"
-                                aria-label="Search"
-                                class="absolute right-2.5 text-white/90 hover:text-white transition flex items-center justify-center p-1"
+                        {:else}
+                            <div
+                                class="w-8 h-8 rounded-lg flex items-center justify-center text-white shrink-0"
+                                style="background: rgba(255,255,255,0.2);"
                             >
-                                <i class="ti ti-search text-xl"></i>
-                            </button>
-                        </div>
-                    </form>
-
-                    <!-- Suggestion Dropdown (mobile) -->
-                    {#if showSuggestions && searchQuery.length >= 2}
-                        <!-- svelte-ignore a11y_no_static_element_interactions -->
-                        <div
-                            class="absolute top-full left-0 right-0 mt-1 bg-white rounded-xl shadow-xl border border-slate-200/90 z-[200] overflow-hidden text-slate-800"
-                            onmousedown={(e) => e.preventDefault()}
+                                <i class="ti ti-tools-kitchen-2 text-lg"></i>
+                            </div>
+                        {/if}
+                        <span
+                            class="font-outfit font-black text-base text-white truncate leading-tight tracking-tight"
+                            >{storeName}</span
                         >
-                            {#if suggestionsLoading}
-                                <div class="p-3 space-y-2">
-                                    {#each Array(3) as _}
-                                        <div
-                                            class="flex items-center gap-3 animate-pulse"
-                                        >
-                                            <div
-                                                class="w-8 h-8 bg-slate-100 rounded shrink-0"
-                                            ></div>
-                                            <div class="flex-1 space-y-1">
-                                                <div
-                                                    class="h-3 bg-slate-100 rounded w-2/3"
-                                                ></div>
-                                            </div>
-                                        </div>
-                                    {/each}
-                                </div>
-                            {:else if !hasSuggestions}
-                                <div
-                                    class="px-4 py-4 text-center text-xs text-slate-500"
-                                >
-                                    Tidak ada hasil untuk "<span
-                                        class="font-semibold text-slate-700"
-                                        >{searchQuery}</span
-                                    >"
-                                </div>
-                            {:else}
-                                <div
-                                    class="max-h-[60dvh] overflow-y-auto divide-y divide-slate-100"
-                                >
-                                    {#if searchSuggestions.brands.length > 0}
-                                        <div class="py-1">
-                                            <div
-                                                class="px-3 py-1 text-[10px] font-semibold text-slate-400"
-                                            >
-                                                Brand
-                                            </div>
-                                            {#each searchSuggestions.brands as brand}
-                                                <button
-                                                    type="button"
-                                                    onclick={() =>
-                                                        goToBrand(brand.slug)}
-                                                    class="w-full flex items-center justify-between px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50 transition"
-                                                >
-                                                    <span
-                                                        class="font-medium text-slate-800 truncate"
-                                                        >{brand.name}</span
-                                                    >
-                                                    <span
-                                                        class="text-[10px] text-slate-400 shrink-0"
-                                                        >Brand</span
-                                                    >
-                                                </button>
-                                            {/each}
-                                        </div>
-                                    {/if}
+                    </Link>
+                {:else}
+                    <!-- Logo / Store name (Ubah 'hidden' menjadi 'flex' jika ingin menampilkannya kembali) -->
+                    <Link
+                        href="/"
+                        prefetch
+                        class="hidden items-center gap-2 shrink-0"
+                    >
+                        {#if storeLogo}
+                            <img
+                                src={storeLogo}
+                                alt={storeName}
+                                class="h-7 w-auto"
+                            />
+                        {:else}
+                            <i class="ti ti-shopping-bag text-white text-2xl"></i>
+                        {/if}
+                        <span class="font-outfit font-black text-base text-white"
+                            >{storeName}</span
+                        >
+                    </Link>
 
-                                    {#if searchSuggestions.categories.length > 0}
-                                        <div class="py-1">
-                                            <div
-                                                class="px-3 py-1 text-[10px] font-semibold text-slate-400"
-                                            >
-                                                Kategori
-                                            </div>
-                                            {#each searchSuggestions.categories as cat}
-                                                <button
-                                                    type="button"
-                                                    onclick={() =>
-                                                        goToCategory(cat.slug)}
-                                                    class="w-full flex items-center justify-between px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50 transition"
-                                                >
-                                                    <span
-                                                        class="font-medium text-slate-800 truncate"
-                                                        >{cat.name}</span
-                                                    >
-                                                    <span
-                                                        class="text-[10px] text-slate-400 shrink-0"
-                                                        >Kategori</span
-                                                    >
-                                                </button>
-                                            {/each}
-                                        </div>
-                                    {/if}
-
-                                    {#if searchSuggestions.products.length > 0}
-                                        <div class="py-1">
-                                            <div
-                                                class="px-3 py-1 text-[10px] font-semibold text-slate-400"
-                                            >
-                                                Produk
-                                            </div>
-                                            {#each searchSuggestions.products as product}
-                                                <button
-                                                    type="button"
-                                                    onclick={() =>
-                                                        goToProduct(
-                                                            product.slug,
-                                                        )}
-                                                    class="w-full flex items-center gap-2.5 px-3 py-1.5 text-left hover:bg-slate-50 transition group"
-                                                >
-                                                    <img
-                                                        src={product.image}
-                                                        alt={product.name}
-                                                        class="w-8 h-8 rounded border border-slate-200/80 object-cover shrink-0"
-                                                        onerror={(e) => {
-                                                            (
-                                                                e.currentTarget as HTMLImageElement
-                                                            ).src =
-                                                                '/noimage/image.png';
-                                                        }}
-                                                    />
-                                                    <div class="flex-1 min-w-0">
-                                                        <p
-                                                            class="text-xs text-slate-800 font-medium truncate group-hover:text-blue-600 transition"
-                                                        >
-                                                            {product.name}
-                                                        </p>
-                                                        <p
-                                                            class="text-[11px] font-semibold text-rose-600"
-                                                        >
-                                                            {formatPrice(
-                                                                product.price,
-                                                            )}
-                                                        </p>
-                                                    </div>
-                                                </button>
-                                            {/each}
-                                        </div>
-                                    {/if}
-                                </div>
-
+                    <!-- Mobile search bar -->
+                    <!-- svelte-ignore a11y_no_static_element_interactions -->
+                    <div
+                        class="flex-grow relative"
+                        onkeydown={handleSuggestionKeydown}
+                        data-search-container="true"
+                    >
+                        <form onsubmit={handleSearch}>
+                            <div
+                                class="relative flex items-center bg-white/20 hover:bg-white/25 focus-within:bg-white/25 border border-white/30 rounded-xl transition shadow-xs"
+                            >
+                                <input
+                                    type="text"
+                                    bind:value={searchQuery}
+                                    placeholder={isFoodPick ? "Cari menu atau resto..." : "Cari produk, brand..."}
+                                    oninput={handleSearchInput}
+                                    onfocus={() => {
+                                        if (searchQuery.length >= 2)
+                                            showSuggestions = true;
+                                    }}
+                                    class="w-full pl-3.5 pr-9 py-1.5 text-xs sm:text-sm bg-transparent text-white placeholder-white/70 focus:outline-none"
+                                    autocomplete="off"
+                                />
                                 <button
-                                    type="button"
-                                    onclick={goToSearchAll}
-                                    class="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 border-t border-slate-100 transition text-left"
+                                    type="submit"
+                                    aria-label="Search"
+                                    class="absolute right-2.5 text-white/90 hover:text-white transition flex items-center justify-center p-1"
                                 >
-                                    <i
-                                        class="ti ti-search text-slate-400 text-xs"
-                                    ></i>
-                                    <span
-                                        >Cari "<strong class="text-slate-900"
-                                            >{searchQuery}</strong
-                                        >"</span
-                                    >
+                                    <i class="ti ti-search text-xl"></i>
                                 </button>
-                            {/if}
-                        </div>
-                    {/if}
-                </div>
+                            </div>
+                        </form>
+
+                        <!-- Suggestion Dropdown (mobile) -->
+                        {#if showSuggestions && searchQuery.length >= 2}
+                            <!-- svelte-ignore a11y_no_static_element_interactions -->
+                            <div
+                                class="absolute top-full left-0 right-0 mt-1 bg-white rounded-xl shadow-xl border border-slate-200/90 z-[200] overflow-hidden text-slate-800"
+                                onmousedown={(e) => e.preventDefault()}
+                            >
+                                {#if suggestionsLoading}
+                                    <div class="p-3 space-y-2">
+                                        {#each Array(3) as _}
+                                            <div
+                                                class="flex items-center gap-3 animate-pulse"
+                                            >
+                                                <div
+                                                    class="w-8 h-8 bg-slate-100 rounded shrink-0"
+                                                ></div>
+                                                <div class="flex-1 space-y-1">
+                                                    <div
+                                                        class="h-3 bg-slate-100 rounded w-2/3"
+                                                    ></div>
+                                                </div>
+                                            </div>
+                                        {/each}
+                                    </div>
+                                {:else if !hasSuggestions}
+                                    <div
+                                        class="px-4 py-4 text-center text-xs text-slate-500"
+                                    >
+                                        Tidak ada hasil untuk "<span
+                                            class="font-semibold text-slate-700"
+                                            >{searchQuery}</span
+                                        >"
+                                    </div>
+                                {:else}
+                                    <div
+                                        class="max-h-[60dvh] overflow-y-auto divide-y divide-slate-100"
+                                    >
+                                        {#if searchSuggestions.brands.length > 0}
+                                            <div class="py-1">
+                                                <div
+                                                    class="px-3 py-1 text-[10px] font-semibold text-slate-400"
+                                                >
+                                                    Brand
+                                                </div>
+                                                {#each searchSuggestions.brands as brand}
+                                                    <button
+                                                        type="button"
+                                                        onclick={() =>
+                                                            goToBrand(brand.slug)}
+                                                        class="w-full flex items-center justify-between px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50 transition"
+                                                    >
+                                                        <span
+                                                            class="font-medium text-slate-800 truncate"
+                                                            >{brand.name}</span
+                                                        >
+                                                        <span
+                                                            class="text-[10px] text-slate-400 shrink-0"
+                                                            >Brand</span
+                                                        >
+                                                    </button>
+                                                {/each}
+                                            </div>
+                                        {/if}
+
+                                        {#if searchSuggestions.categories.length > 0}
+                                            <div class="py-1">
+                                                <div
+                                                    class="px-3 py-1 text-[10px] font-semibold text-slate-400"
+                                                >
+                                                    Kategori
+                                                </div>
+                                                {#each searchSuggestions.categories as cat}
+                                                    <button
+                                                        type="button"
+                                                        onclick={() =>
+                                                            goToCategory(cat.slug)}
+                                                        class="w-full flex items-center justify-between px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50 transition"
+                                                    >
+                                                        <span
+                                                            class="font-medium text-slate-800 truncate"
+                                                            >{cat.name}</span
+                                                        >
+                                                        <span
+                                                            class="text-[10px] text-slate-400 shrink-0"
+                                                            >Kategori</span
+                                                        >
+                                                    </button>
+                                                {/each}
+                                            </div>
+                                        {/if}
+
+                                        {#if searchSuggestions.products.length > 0}
+                                            <div class="py-1">
+                                                <div
+                                                    class="px-3 py-1 text-[10px] font-semibold text-slate-400"
+                                                >
+                                                    Produk
+                                                </div>
+                                                {#each searchSuggestions.products as product}
+                                                    <button
+                                                        type="button"
+                                                        onclick={() =>
+                                                            goToProduct(
+                                                                product.slug,
+                                                            )}
+                                                        class="w-full flex items-center gap-2.5 px-3 py-1.5 text-left hover:bg-slate-50 transition group"
+                                                    >
+                                                        <img
+                                                            src={product.image}
+                                                            alt={product.name}
+                                                            class="w-8 h-8 rounded border border-slate-200/80 object-cover shrink-0"
+                                                            onerror={(e) => {
+                                                                (
+                                                                    e.currentTarget as HTMLImageElement
+                                                                ).src =
+                                                                    '/noimage/image.png';
+                                                            }}
+                                                        />
+                                                        <div class="flex-1 min-w-0">
+                                                            <p
+                                                                class="text-xs text-slate-800 font-medium truncate group-hover:text-blue-600 transition"
+                                                            >
+                                                                {product.name}
+                                                            </p>
+                                                            <p
+                                                                class="text-[11px] font-semibold text-rose-600"
+                                                            >
+                                                                {formatPrice(
+                                                                    product.price,
+                                                                )}
+                                                            </p>
+                                                        </div>
+                                                    </button>
+                                                {/each}
+                                            </div>
+                                        {/if}
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onclick={goToSearchAll}
+                                        class="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 border-t border-slate-100 transition text-left"
+                                    >
+                                        <i
+                                            class="ti ti-search text-slate-400 text-xs"
+                                        ></i>
+                                        <span
+                                            >Cari "<strong class="text-slate-900"
+                                                >{searchQuery}</strong
+                                            >"</span
+                                        >
+                                    </button>
+                                {/if}
+                            </div>
+                        {/if}
+                    </div>
+                {/if}
 
                 <!-- Mobile right icons -->
                 <div class="flex items-center gap-1.5 shrink-0">

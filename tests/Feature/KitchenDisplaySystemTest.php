@@ -85,6 +85,7 @@ beforeEach(function () {
         'user_id' => $this->customer->id,
         'payment_method_id' => $this->paymentMethod->id,
         'status' => 'belum_bayar',
+        'payment_status' => 'paid',
         'kitchen_status' => 'pesanan_masuk',
         'resto_id' => $this->sellerA->id,
         'fulfillment_type' => 'self_pickup',
@@ -194,5 +195,135 @@ test('resto owner or seller can view order tracking directly without entering co
         ->where('searchTrx', $this->trxA->transaction_number)
         ->has('transaction')
         ->where('errorMessage', null)
+    );
+});
+
+test('kds prioritizes nearest pickup time slot first for today orders', function () {
+    $todayStr = now()->toDateString();
+
+    // trxA has scheduled_time_slot = 12:30
+    $this->trxA->update([
+        'scheduled_date' => $todayStr,
+        'scheduled_time_slot' => '12:30',
+    ]);
+
+    // Create an earlier order at 11:15
+    $earlierTrx = Transaction::create([
+        'transaction_number' => 'TRX-FOOD-EARLY',
+        'user_id' => $this->customer->id,
+        'payment_method_id' => $this->paymentMethod->id,
+        'status' => 'belum_bayar',
+        'payment_status' => 'paid',
+        'kitchen_status' => 'pesanan_masuk',
+        'resto_id' => $this->sellerA->id,
+        'fulfillment_type' => 'self_pickup',
+        'pickup_type' => 'takeaway',
+        'shipping_courier' => 'self_pickup',
+        'shipping_service' => 'takeaway',
+        'scheduled_date' => $todayStr,
+        'scheduled_time_slot' => '11:15',
+        'subtotal' => 30000,
+        'grand_total' => 30000,
+    ]);
+
+    TransactionItem::create([
+        'transaction_id' => $earlierTrx->id,
+        'product_id' => $this->product->id,
+        'product_name' => 'Bebek Goreng Renyah',
+        'product_sku' => 'BEBEK-02',
+        'quantity' => 1,
+        'harga_jual' => 30000,
+        'subtotal' => 30000,
+    ]);
+
+    $response = $this->actingAs($this->sellerA)->get(route('admin.kitchen.index'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('Admin/Kitchen/Index')
+        ->has('tickets.pesanan_masuk', 2)
+        ->where('tickets.pesanan_masuk.0.transaction_number', 'TRX-FOOD-EARLY')
+        ->where('tickets.pesanan_masuk.0.scheduled_time_slot', '11:15')
+        ->where('tickets.pesanan_masuk.1.transaction_number', 'TRX-FOOD-001')
+        ->where('tickets.pesanan_masuk.1.scheduled_time_slot', '12:30')
+    );
+});
+
+test('kds date filter hari_ini only displays orders for today', function () {
+    $todayStr = now()->toDateString();
+    $tomorrowStr = now()->addDay()->toDateString();
+
+    $this->trxA->update([
+        'scheduled_date' => $todayStr,
+        'scheduled_time_slot' => '12:30',
+    ]);
+
+    // Create a tomorrow order
+    Transaction::create([
+        'transaction_number' => 'TRX-FOOD-TOMORROW',
+        'user_id' => $this->customer->id,
+        'payment_method_id' => $this->paymentMethod->id,
+        'status' => 'belum_bayar',
+        'payment_status' => 'paid',
+        'kitchen_status' => 'pesanan_masuk',
+        'resto_id' => $this->sellerA->id,
+        'fulfillment_type' => 'self_pickup',
+        'pickup_type' => 'takeaway',
+        'shipping_courier' => 'self_pickup',
+        'shipping_service' => 'takeaway',
+        'scheduled_date' => $tomorrowStr,
+        'scheduled_time_slot' => '10:00',
+        'subtotal' => 20000,
+        'grand_total' => 20000,
+    ]);
+
+    $response = $this->actingAs($this->sellerA)->get(route('admin.kitchen.index', ['date_filter' => 'hari_ini']));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('Admin/Kitchen/Index')
+        ->has('tickets.pesanan_masuk', 1)
+        ->where('tickets.pesanan_masuk.0.transaction_number', 'TRX-FOOD-001')
+    );
+});
+
+test('only displays orders with paid payment_status in KDS', function () {
+    // Unpaid order should NOT appear in kitchen display
+    $unpaidTrx = Transaction::create([
+        'transaction_number' => 'TRX-UNPAID-001',
+        'user_id' => $this->customer->id,
+        'payment_method_id' => $this->paymentMethod->id,
+        'status' => 'belum_bayar',
+        'payment_status' => 'unpaid',
+        'kitchen_status' => 'pesanan_masuk',
+        'resto_id' => $this->sellerA->id,
+        'fulfillment_type' => 'self_pickup',
+        'pickup_type' => 'takeaway',
+        'shipping_courier' => 'self_pickup',
+        'shipping_service' => 'takeaway',
+        'scheduled_date' => now()->toDateString(),
+        'scheduled_time_slot' => '13:00',
+        'subtotal' => 25000,
+        'grand_total' => 25000,
+    ]);
+
+    TransactionItem::create([
+        'transaction_id' => $unpaidTrx->id,
+        'product_id' => $this->product->id,
+        'product_name' => 'Bebek Kremes',
+        'product_sku' => 'BEBEK-01',
+        'quantity' => 1,
+        'harga_jual' => 25000,
+        'subtotal' => 25000,
+    ]);
+
+    $response = $this->actingAs($this->sellerA)->get(route('admin.kitchen.index'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('Admin/Kitchen/Index')
+        // Only trxA (which has payment_status = paid) is shown
+        ->has('tickets.pesanan_masuk', 1)
+        ->where('tickets.pesanan_masuk.0.transaction_number', 'TRX-FOOD-001')
     );
 });

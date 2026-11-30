@@ -19,6 +19,7 @@
         isCheckoutDisabled,
         fmt,
         submitCheckout,
+        isFoodPickMode = false,
     }: {
         primary: string;
         subtotal: number;
@@ -39,22 +40,31 @@
         isCheckoutDisabled: boolean;
         fmt: (value: number) => string;
         submitCheckout: () => void;
+        isFoodPickMode?: boolean;
     } = $props();
 </script>
 
 <div
-    class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden lg:sticky lg:top-20"
+    class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden lg:sticky lg:top-20"
 >
-    <div class="px-4 pt-4 pb-4">
-        <div class="flex items-center gap-2 mb-3">
-            <i class="ti ti-receipt text-lg" style="color:{primary}"></i>
-            <span class="font-bold text-slate-800 text-sm"
-                >Ringkasan Pesanan</span
+    <div class="py-3.5 px-4 flex items-center justify-between border-b border-slate-100 bg-slate-50/60">
+        <div class="flex items-center gap-2.5">
+            <div
+                class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                style="background-color: {primary}18; color: {primary};"
             >
+                <i class="ti ti-receipt text-base"></i>
+            </div>
+            <div>
+                <h2 class="font-bold text-slate-900 text-sm leading-tight">Ringkasan Pembayaran</h2>
+                <p class="text-[11px] text-slate-500 mt-0.5">Rincian tagihan pesanan</p>
+            </div>
         </div>
+    </div>
+    <div class="p-4">
         <div class="space-y-2 text-sm">
             <div class="flex justify-between">
-                <span class="text-slate-600">Subtotal Produk</span>
+                <span class="text-slate-600">{isFoodPickMode ? 'Subtotal Menu' : 'Subtotal Produk'}</span>
                 <span class="font-semibold text-slate-800">{fmt(subtotal)}</span
                 >
             </div>
@@ -71,7 +81,12 @@
                     >
                 </div>
             {/if}
-            {#if !isDigitalOnly}
+            {#if isFoodPickMode}
+                <div class="flex justify-between items-center text-xs">
+                    <span class="text-slate-600">Ongkir (Ambil di Resto)</span>
+                    <span class="font-bold text-emerald-600">Gratis (Rp 0)</span>
+                </div>
+            {:else if !isDigitalOnly}
                 <div class="flex justify-between">
                     <div class="flex items-center gap-1 group relative">
                         <span class="text-slate-600">Ongkos Kirim</span>
@@ -85,8 +100,8 @@
                             pilihan Anda.
                         </div>
                     </div>
-                    <span class="font-semibold text-slate-800"
-                        >{selectedShipping ? fmt(shippingFee) : '-'}</span
+                    <span class="font-semibold {selectedShipping && shippingFee === 0 ? 'text-emerald-600 font-bold' : 'text-slate-800'}"
+                        >{selectedShipping ? (shippingFee === 0 ? 'Gratis' : fmt(shippingFee)) : '-'}</span
                     >
                 </div>
                 {#if shippingDiscount > 0}
