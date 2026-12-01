@@ -20,9 +20,9 @@
             $settingsMap = [];
         }
 
-        $storeName = $settingsMap['store_name'] ?? config('app.name', 'Bizmate Store');
+        $storeName = trim((string) ($settingsMap['store_name'] ?? '')) ?: config('app.name', 'Bizmate Store');
         $storeDescription =
-            $settingsMap['store_description'] ?? 'Platform Khusus Order Pick Up F&B Pertama di Indonesia.';
+            trim((string) ($settingsMap['store_description'] ?? '')) ?: 'Platform Khusus Order Pick Up F&B Pertama di Indonesia.';
         $storeIcon = $settingsMap['store_icon'] ?? null;
         $storeLogo = $settingsMap['store_logo'] ?? null;
         $primaryColor = $settingsMap['primary_color'] ?? '#ea580c';
@@ -68,6 +68,7 @@
             : null;
         $appleIconUrl = $faviconUrl ?: $metaImage;
         $currentUrl = url()->current();
+        $ogUrl = request()->fullUrl();
     @endphp
 
     <!-- Primary Meta Tags -->
@@ -87,7 +88,7 @@
 
     <!-- Open Graph / Facebook / WhatsApp -->
     <meta property="og:type" content="{{ $ogType }}">
-    <meta property="og:url" content="{{ $currentUrl }}">
+    <meta property="og:url" content="{{ $ogUrl }}">
     <meta property="og:site_name" content="{{ $storeName }}">
     <meta property="og:title" content="{{ $metaTitle }}">
     <meta property="og:description" content="{{ $metaDescription }}">
@@ -97,7 +98,7 @@
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:url" content="{{ $currentUrl }}">
+    <meta name="twitter:url" content="{{ $ogUrl }}">
     <meta name="twitter:title" content="{{ $metaTitle }}">
     <meta name="twitter:description" content="{{ $metaDescription }}">
     <meta name="twitter:image" content="{{ $metaImage }}">

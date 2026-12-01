@@ -48,3 +48,16 @@ test('product page renders product specific opengraph tags', function () {
         ->and($content)->toContain('<meta property="og:description" content="Sepatu lari ringan dan nyaman untuk maraton">')
         ->and($content)->toContain('https://example.com/sepatu.jpg');
 });
+
+test('home page falls back to foodpick description when store_description is empty and preserves og:url query', function () {
+    Setting::updateOrCreate(['key' => 'store_name'], ['value' => 'Food Pick']);
+    Setting::updateOrCreate(['key' => 'store_description'], ['value' => '']);
+
+    $response = $this->get('/?v=2');
+
+    $response->assertOk();
+    $content = $response->getContent();
+
+    expect($content)->toContain('<meta property="og:description" content="Platform Khusus Order Pick Up F&amp;B Pertama di Indonesia.">')
+        ->and($content)->toContain('<meta property="og:url" content="'.e(request()->root().'/?v=2').'">');
+});
