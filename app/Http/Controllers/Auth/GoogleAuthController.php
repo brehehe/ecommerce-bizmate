@@ -60,13 +60,17 @@ class GoogleAuthController extends Controller
             // Clear any lingering intended URL so customer is not accidentally sent to /admin
             session()->forget('url.intended');
 
-            // If user has no roles and is not admin, ensure Customer role
-            if (! $user->hasAnyRole(['Super Admin', 'Admin', 'Admin Toko', 'Admin Penjualan']) && ! $user->hasRole('Customer')) {
+            // If user has no privileged roles and is not admin/seller, ensure Customer role
+            if (! $user->hasAnyRole(['Super Admin', 'Admin', 'Admin Toko', 'Admin Penjualan', 'Seller']) && ! $user->hasRole('Customer')) {
                 $user->assignRole('Customer');
             }
 
             if ($user->hasAnyRole(['Super Admin', 'Admin', 'Admin Toko', 'Admin Penjualan'])) {
                 return redirect('/admin')->with('success', 'Berhasil masuk dengan Google.');
+            }
+
+            if ($user->hasRole('Seller')) {
+                return redirect('/admin/dashboard')->with('success', 'Berhasil masuk dengan Google.');
             }
 
             return redirect('/')->with('success', 'Selamat datang! Berhasil masuk dengan akun Google.');

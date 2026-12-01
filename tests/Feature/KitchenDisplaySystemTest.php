@@ -353,3 +353,21 @@ test('get and post/put/patch to admin transaction status and update-status never
     $this->trxA->refresh();
     expect($this->trxA->status)->toBe('selesai');
 });
+
+test('completing kds order to selesai for a customer does not 404 when no membership levels exist', function () {
+    MembershipLevel::query()->delete();
+    $this->trxA->update(['kitchen_status' => 'siap_diambil', 'status' => 'ready_for_pickup']);
+
+    $response = $this->actingAs($this->sellerA)
+        ->from(route('admin.kitchen.index'))
+        ->post(route('admin.kitchen.update-status', $this->trxA->id), [
+            'kitchen_status' => 'selesai',
+        ]);
+
+    $response->assertRedirect(route('admin.kitchen.index'));
+    $response->assertSessionHas('success');
+
+    $this->trxA->refresh();
+    expect($this->trxA->kitchen_status)->toBe('selesai')
+        ->and($this->trxA->status)->toBe('selesai');
+});

@@ -5,6 +5,7 @@ use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     Role::firstOrCreate(['name' => 'Admin Toko', 'guard_name' => 'web']);
+    Role::firstOrCreate(['name' => 'Seller', 'guard_name' => 'web']);
     Role::firstOrCreate(['name' => 'Customer', 'guard_name' => 'web']);
 });
 
@@ -76,4 +77,37 @@ test('user can register and is logged in immediately', function () {
         ->and($user->phone_number)->toBe('081234567890')
         ->and($user->hasRole('Customer'))->toBeTrue()
         ->and($user->email_verified_at)->not->toBeNull();
+});
+
+test('seller role redirects straight to /admin/dashboard on login', function () {
+    $seller = User::factory()->create([
+        'email' => 'seller@foodpick.com',
+        'password' => bcrypt('password123'),
+        'is_seller' => true,
+    ]);
+    $seller->assignRole('Seller');
+
+    $this->post('/login', [
+        'email' => 'seller@foodpick.com',
+        'password' => 'password123',
+    ])->assertRedirect('/admin/dashboard');
+
+    $this->assertAuthenticatedAs($seller);
+    expect($seller->fresh()->hasRole('Customer'))->toBeFalse();
+});
+
+test('regular customer still redirects to home on login', function () {
+    $customer = User::factory()->create([
+        'email' => 'customer@foodpick.com',
+        'password' => bcrypt('password123'),
+        'is_seller' => false,
+    ]);
+    $customer->assignRole('Customer');
+
+    $this->post('/login', [
+        'email' => 'customer@foodpick.com',
+        'password' => 'password123',
+    ])->assertRedirect('/');
+
+    $this->assertAuthenticatedAs($customer);
 });

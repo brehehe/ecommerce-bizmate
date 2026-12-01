@@ -40,8 +40,14 @@
     let processingTicketId = $state<string | null>(null);
     let activeFilter = $state('hari_ini');
     let searchQuery = $state('');
+    let soundEnabled = $state(true);
     let autoRefreshTimer: any = null;
     let clockTimer: any = null;
+    let knownIncomingIds = new Set<string>();
+    let hasInitializedIncoming = false;
+    let lastTrackedRestoId: string | null = null;
+    let sharedAudioCtx: AudioContext | null = null;
+    let lastSoundPlayedAt = 0;
     let mobileAccordion = $state<Record<KitchenColumnKey, boolean>>({
         pesanan_masuk: true,
         dimasak: false,
@@ -51,6 +57,90 @@
 
     const toggleMobileAccordion = (key: KitchenColumnKey) => {
         mobileAccordion[key] = !mobileAccordion[key];
+    };
+
+    const getAudioContext = (): AudioContext | null => {
+        if (typeof window === 'undefined') return null;
+        const AudioCtx =
+            window.AudioContext || (window as any).webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+            sharedAudioCtx = new AudioCtx();
+        }
+        return sharedAudioCtx;
+    };
+
+    const unlockAudioContext = () => {
+        const ctx = getAudioContext();
+        if (ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+        }
+    };
+
+    const playIncomingOrderChime = (force = false) => {
+        const nowMs = Date.now();
+        if (!force && nowMs - lastSoundPlayedAt < 1500) {
+            return;
+        }
+        lastSoundPlayedAt = nowMs;
+
+        try {
+            const ctx = getAudioContext();
+            if (!ctx) return;
+            if (ctx.state === 'suspended') {
+                ctx.resume().catch(() => {});
+            }
+
+            const startAt = ctx.currentTime + 0.01;
+            const notes = [
+                { freq: 880, offset: 0, duration: 0.22 },
+                { freq: 1174.66, offset: 0.16, duration: 0.35 },
+            ];
+
+            for (const note of notes) {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(note.freq, startAt + note.offset);
+
+                gain.gain.setValueAtTime(0.0001, startAt + note.offset);
+                gain.gain.linearRampToValueAtTime(
+                    0.28,
+                    startAt + note.offset + 0.02,
+                );
+                gain.gain.exponentialRampToValueAtTime(
+                    0.0001,
+                    startAt + note.offset + note.duration,
+                );
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(startAt + note.offset);
+                osc.stop(startAt + note.offset + note.duration + 0.02);
+            }
+        } catch {
+            // Abaikan bila browser memblokir AudioContext sebelum interaksi pengguna
+        }
+    };
+
+    const toggleSound = () => {
+        soundEnabled = !soundEnabled;
+        if (typeof window !== 'undefined') {
+            try {
+                window.localStorage.setItem(
+                    'kds_sound_enabled',
+                    soundEnabled ? '1' : '0',
+                );
+            } catch {
+                // Abaikan error penyimpanan lokal
+            }
+        }
+        if (soundEnabled) {
+            playIncomingOrderChime(true);
+            showToast('Suara notifikasi pesanan masuk aktif', 'success', 'top');
+        } else {
+            showToast('Suara notifikasi dapur dimatikan', 'info', 'top');
+        }
     };
 
     const updateClock = () => {
@@ -63,7 +153,59 @@
             }) + ' WIB';
     };
 
+    $effect(() => {
+        const currentResto = selectedRestoId ? String(selectedRestoId) : null;
+        const currentIncoming = tickets?.pesanan_masuk || [];
+        const currentIds = new Set<string>(
+            currentIncoming.map((t: any) => String(t.id)),
+        );
+
+        if (!hasInitializedIncoming || currentResto !== lastTrackedRestoId) {
+            knownIncomingIds = currentIds;
+            lastTrackedRestoId = currentResto;
+            hasInitializedIncoming = true;
+            return;
+        }
+
+        const newIncomingTickets = currentIncoming.filter(
+            (t: any) => !knownIncomingIds.has(String(t.id)),
+        );
+
+        knownIncomingIds = currentIds;
+
+        if (newIncomingTickets.length > 0) {
+            if (soundEnabled) {
+                playIncomingOrderChime();
+            }
+
+            const firstTicket = newIncomingTickets[0];
+            showToast(
+                newIncomingTickets.length === 1
+                    ? `Pesanan baru masuk: #${firstTicket.short_code || firstTicket.transaction_number} (${firstTicket.customer_name})`
+                    : `${newIncomingTickets.length} pesanan baru masuk ke dapur!`,
+                'info',
+                'top',
+            );
+        }
+    });
+
     onMount(() => {
+        try {
+            const savedSound = window.localStorage.getItem('kds_sound_enabled');
+            if (savedSound === '0') {
+                soundEnabled = false;
+            }
+        } catch {
+            // Gunakan default soundEnabled = true
+        }
+
+        window.addEventListener('pointerdown', unlockAudioContext, {
+            passive: true,
+        });
+        window.addEventListener('keydown', unlockAudioContext, {
+            passive: true,
+        });
+
         updateClock();
         clockTimer = setInterval(updateClock, 1000);
 
@@ -98,6 +240,13 @@
     onDestroy(() => {
         if (clockTimer) clearInterval(clockTimer);
         if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+        if (typeof window !== 'undefined') {
+            window.removeEventListener('pointerdown', unlockAudioContext);
+            window.removeEventListener('keydown', unlockAudioContext);
+        }
+        if (sharedAudioCtx && sharedAudioCtx.state !== 'closed') {
+            sharedAudioCtx.close().catch(() => {});
+        }
     });
 
     const updateKitchenStatus = (transactionId: string, nextStatus: string) => {
@@ -286,6 +435,26 @@
                 >
                     <i class="ti ti-refresh text-sm"></i>
                     <span>Segarkan</span>
+                </button>
+
+                <!-- Sound Notification Toggle -->
+                <button
+                    type="button"
+                    onclick={toggleSound}
+                    class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold shadow-xs active:scale-95 transition-all cursor-pointer {soundEnabled
+                        ? 'border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100'
+                        : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}"
+                    title={soundEnabled
+                        ? 'Matikan suara pesanan masuk'
+                        : 'Aktifkan suara pesanan masuk'}
+                    aria-pressed={soundEnabled}
+                >
+                    <i
+                        class="ti {soundEnabled
+                            ? 'ti-volume'
+                            : 'ti-volume-off'} text-sm"
+                    ></i>
+                    <span>{soundEnabled ? 'Suara Aktif' : 'Suara Mati'}</span>
                 </button>
 
                 <!-- Resto Filter (Super Admin) -->

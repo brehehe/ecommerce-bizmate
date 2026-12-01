@@ -25,14 +25,21 @@ class MembershipService
         DB::transaction(function () use ($user) {
             $stats = $this->calculateStats($user);
 
-            // Ensure user has a membership record
-            $membership = CustomerMembership::firstOrCreate(
-                ['user_id' => $user->id],
-                [
-                    'membership_level_id' => $this->getDefaultLevel()?->id ?? $this->getLowestLevel()->id,
+            // Ensure user has a membership record when an active level is configured
+            $membership = CustomerMembership::where('user_id', $user->id)->first();
+
+            if (! $membership) {
+                $defaultLevel = $this->getDefaultLevel();
+                if (! $defaultLevel) {
+                    return;
+                }
+
+                $membership = CustomerMembership::create([
+                    'user_id' => $user->id,
+                    'membership_level_id' => $defaultLevel->id,
                     'joined_at' => now()->toDateString(),
-                ]
-            );
+                ]);
+            }
 
             // Update stats
             $membership->update([
@@ -223,7 +230,7 @@ class MembershipService
         }
 
         $multiplier = 1.0;
-        $pointMultiplierBenefit = $membership->level->activeBenefits
+        $pointMultiplierBenefit = ($membership->level?->activeBenefits ?? collect())
             ->where('type', 'point_multiplier')
             ->first();
 
@@ -258,7 +265,7 @@ class MembershipService
             return;
         }
 
-        $cashbackBenefit = $membership->level->activeBenefits
+        $cashbackBenefit = ($membership->level?->activeBenefits ?? collect())
             ->whereIn('type', ['cashback_percentage', 'cashback_nominal'])
             ->first();
 
@@ -303,7 +310,7 @@ class MembershipService
     public function getProgressToNextLevel(User $user): array
     {
         $membership = $user->membership()->with('level')->first();
-        if (! $membership) {
+        if (! $membership || ! $membership->level) {
             return ['next_level' => null];
         }
 
@@ -332,9 +339,9 @@ class MembershipService
     /**
      * Get the lowest active membership level (for new members).
      */
-    public function getLowestLevel(): MembershipLevel
+    public function getLowestLevel(): ?MembershipLevel
     {
-        return MembershipLevel::active()->ordered()->firstOrFail();
+        return MembershipLevel::active()->ordered()->first();
     }
 
     /**

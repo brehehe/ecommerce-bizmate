@@ -22,7 +22,7 @@ class EnsureNotCustomer
 
         $isSellerEnabled = (bool) config('app.is_seller', false);
 
-        if ($user->hasRole('Customer') && ! $user->hasAnyRole(['Super Admin', 'Admin'])) {
+        if ($user->hasRole('Customer') && ! $user->hasAnyRole(['Super Admin', 'Admin', 'Seller'])) {
             if (! $isSellerEnabled || ! $user->is_seller) {
                 return redirect('/')->with('error', 'Fitur penjual sedang dinonaktifkan.');
             }

@@ -59,13 +59,17 @@ class LoginController extends Controller
             // Clear any lingering intended URL so customer/seller is not sent to /admin
             session()->forget('url.intended');
 
-            // If user has no roles and is not admin, ensure Customer role
-            if (! $user->hasAnyRole(['Super Admin', 'Admin', 'Admin Toko', 'Admin Penjualan']) && ! $user->hasRole('Customer')) {
+            // If user has no privileged roles and is not marked as seller, ensure Customer role
+            if (! $user->hasAnyRole(['Super Admin', 'Admin', 'Admin Toko', 'Admin Penjualan', 'Seller']) && ! $user->is_seller && ! $user->hasRole('Customer')) {
                 $user->assignRole('Customer');
             }
 
             if ($user->hasAnyRole(['Super Admin', 'Admin', 'Admin Toko', 'Admin Penjualan'])) {
                 return redirect('/admin');
+            }
+
+            if ($user->hasRole('Seller') || $user->is_seller) {
+                return redirect('/admin/dashboard');
             }
 
             return redirect('/');
