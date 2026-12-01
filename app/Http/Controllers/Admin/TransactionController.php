@@ -447,25 +447,34 @@ class TransactionController extends Controller
     /**
      * Update the status of a transaction.
      */
-    public function updateStatus(UpdateStatusRequest $request, Transaction $transaction): RedirectResponse
+    public function updateStatus(Request $request, Transaction $transaction): RedirectResponse
     {
-        if ($request->isMethod('get')) {
+        if ($request->isMethod('get') || $request->isMethod('head')) {
             return redirect()->route('admin.transactions.show', $transaction);
         }
 
+        $validated = $request->validate((new UpdateStatusRequest)->rules());
+
         $result = $this->updateTransactionStatusAction->execute(
             $transaction,
-            $request->input('status'),
-            $request->input('cancel_reason'),
+            $validated['status'],
+            $validated['cancel_reason'] ?? null,
             $request->user()
         );
 
         if (! $result['success']) {
-            return back()->with('error', $result['message']);
+            return redirect()->route('admin.transactions.show', $transaction)
+                ->with('error', $result['message']);
         }
 
         $previousUrl = url()->previous();
-        if ($previousUrl && ! str_ends_with($previousUrl, '/status')) {
+        $previousPath = $previousUrl ? (string) parse_url($previousUrl, PHP_URL_PATH) : '';
+        if (
+            $previousUrl
+            && str_starts_with($previousPath, '/admin/transactions')
+            && ! str_contains($previousPath, '/status')
+            && ! str_contains($previousPath, '/update-status')
+        ) {
             return redirect()->to($previousUrl)->with('success', 'Status transaksi berhasil diperbarui.');
         }
 

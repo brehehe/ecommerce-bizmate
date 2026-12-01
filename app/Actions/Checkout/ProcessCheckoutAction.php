@@ -246,6 +246,18 @@ class ProcessCheckoutAction
             }
         }
 
+        // Generate 3-digit unique random code fee for WARIS QRIS Dinamis verification
+        $warisUniqueCode = 0;
+        if (WarisQrisService::isWarisPaymentMethod($paymentMethod) && $grandTotal > 0) {
+            $warisUniqueCode = random_int(100, 999);
+            $activeAdditionalCosts[] = [
+                'id' => 'waris_unique_code',
+                'name' => 'Kode Unik Pembayaran (3 Angka)',
+                'value' => (float) $warisUniqueCode,
+            ];
+            $grandTotal += $warisUniqueCode;
+        }
+
         return DB::transaction(function () use (
             $user,
             $address,
@@ -260,6 +272,7 @@ class ProcessCheckoutAction
             $appFee,
             $activeAdditionalCosts,
             $grandTotal,
+            $warisUniqueCode,
             $voucherCode,
             $voucherDiscountType,
             $voucherDiscountValue,
@@ -445,6 +458,7 @@ class ProcessCheckoutAction
                                 'amount' => $response['amount'] ?? $grandTotal,
                                 'final_amount' => $response['final_amount'] ?? $grandTotal,
                                 'fee_charged' => $response['fee_charged'] ?? 0,
+                                'unique_code' => $warisUniqueCode,
                                 'expires_at' => $response['expires_at'] ?? null,
                                 'qris_source' => $response['qris_source'] ?? null,
                             ];

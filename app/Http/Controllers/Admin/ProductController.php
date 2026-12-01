@@ -21,6 +21,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\MidtransService;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -930,6 +931,82 @@ class ProductController extends Controller
         $product->update(['active' => ! $product->active]);
 
         return redirect()->back()->with('success', 'Product status updated.');
+    }
+
+    /**
+     * Toggle product stock availability (On = Tersedia, Off = Stok Habis).
+     */
+    public function toggleStock(Request $request, Product $product): RedirectResponse
+    {
+        $this->authorizeSellerProduct($request, $product);
+
+        $product->load(['productStock', 'variants.productStock']);
+        $masterStock = $product->productStock;
+
+        if ($product->variants->isNotEmpty()) {
+            $isCurrentlyAvailable = $product->variants->contains(function ($v) use ($masterStock) {
+                $effective = $v->productStock ?? $masterStock;
+
+                return ! $effective || $effective->is_unlimited || $effective->stock > 0;
+            });
+        } else {
+            $isCurrentlyAvailable = ! $masterStock || $masterStock->is_unlimited || $masterStock->stock > 0;
+        }
+
+        $nextAvailable = $request->has('available')
+            ? $request->boolean('available')
+            : ! $isCurrentlyAvailable;
+
+        \DB::transaction(function () use ($product, $masterStock, $nextAvailable) {
+            if (! $nextAvailable) {
+                $product->productStock()->updateOrCreate(
+                    ['product_variant_id' => null],
+                    [
+                        'stock' => 0,
+                        'min_stock' => $masterStock?->min_stock ?? 0,
+                        'min_purchase' => $masterStock?->min_purchase ?? 1,
+                        'is_unlimited' => false,
+                    ]
+                );
+
+                foreach ($product->variants as $variant) {
+                    if ($variant->productStock) {
+                        $variant->productStock->update([
+                            'stock' => 0,
+                            'is_unlimited' => false,
+                        ]);
+                    }
+                }
+            } else {
+                $restoredStock = ($masterStock && $masterStock->stock > 0) ? $masterStock->stock : 100;
+
+                $product->productStock()->updateOrCreate(
+                    ['product_variant_id' => null],
+                    [
+                        'stock' => $restoredStock,
+                        'min_stock' => $masterStock?->min_stock ?? 0,
+                        'min_purchase' => $masterStock?->min_purchase ?? 1,
+                        'is_unlimited' => true,
+                    ]
+                );
+
+                foreach ($product->variants as $variant) {
+                    if ($variant->productStock && ! $variant->productStock->is_unlimited && $variant->productStock->stock <= 0) {
+                        $variant->productStock->update([
+                            'stock' => 100,
+                            'is_unlimited' => true,
+                        ]);
+                    }
+                }
+            }
+        });
+
+        return redirect()->back()->with(
+            'success',
+            $nextAvailable
+                ? "Stok {$product->name} diaktifkan (Tersedia)."
+                : "Stok {$product->name} ditandai Habis."
+        );
     }
 
     public function managePrices(Request $request)

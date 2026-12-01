@@ -6,6 +6,7 @@
         isCheckoutDisabled,
         fmt,
         submitCheckout,
+        isWarisSelected = false,
     }: {
         primary: string;
         grandTotal: number;
@@ -13,6 +14,7 @@
         isCheckoutDisabled: boolean;
         fmt: (value: number) => string;
         submitCheckout: () => void;
+        isWarisSelected?: boolean;
     } = $props();
 </script>
 
@@ -25,6 +27,11 @@
             <p class="text-lg font-black" style="color:{primary}">
                 {fmt(grandTotal)}
             </p>
+            {#if isWarisSelected}
+                <p class="text-[10px] font-semibold text-blue-700">
+                    + Kode unik 3 angka (Rp 100–999)
+                </p>
+            {/if}
         </div>
         <button
             onclick={submitCheckout}

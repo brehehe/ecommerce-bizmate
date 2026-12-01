@@ -327,3 +327,29 @@ test('only displays orders with paid payment_status in KDS', function () {
         ->where('tickets.pesanan_masuk.0.transaction_number', 'TRX-FOOD-001')
     );
 });
+
+test('get and post/put/patch to admin transaction status and update-status never 404', function () {
+    // GET on /status should cleanly redirect to show page without validation error or 404
+    $this->actingAs($this->sellerA)
+        ->get(route('admin.transactions.update-status', $this->trxA->id))
+        ->assertRedirect(route('admin.transactions.show', $this->trxA->id));
+
+    // POST on /status updates status and redirects cleanly
+    $this->actingAs($this->sellerA)
+        ->post(route('admin.transactions.update-status', $this->trxA->id), [
+            'status' => 'diproses',
+        ])
+        ->assertRedirect(route('admin.transactions.show', $this->trxA->id))
+        ->assertSessionHas('success');
+
+    // Alias /update-status also works with PUT/POST
+    $this->actingAs($this->sellerA)
+        ->put("/admin/transactions/{$this->trxA->id}/update-status", [
+            'status' => 'selesai',
+        ])
+        ->assertRedirect(route('admin.transactions.show', $this->trxA->id))
+        ->assertSessionHas('success');
+
+    $this->trxA->refresh();
+    expect($this->trxA->status)->toBe('selesai');
+});

@@ -20,6 +20,7 @@
         fmt,
         submitCheckout,
         isFoodPickMode = false,
+        isWarisSelected = false,
     }: {
         primary: string;
         subtotal: number;
@@ -41,6 +42,7 @@
         fmt: (value: number) => string;
         submitCheckout: () => void;
         isFoodPickMode?: boolean;
+        isWarisSelected?: boolean;
     } = $props();
 </script>
 
@@ -170,12 +172,26 @@
                     </div>
                 {/if}
             {/each}
+            {#if isWarisSelected}
+                <div class="flex justify-between items-center gap-2 rounded-lg bg-blue-50/75 border border-blue-100 px-2.5 py-2 text-xs text-blue-900">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <i class="ti ti-sparkles text-blue-600 text-sm shrink-0"></i>
+                        <span class="font-medium truncate">Kode Unik (3 Angka Acak)</span>
+                    </div>
+                    <span class="font-bold text-blue-700 shrink-0 whitespace-nowrap">+ Rp 100 – Rp 999</span>
+                </div>
+            {/if}
             <div class="border-t border-slate-100 pt-2 flex justify-between">
                 <span class="font-bold text-slate-800">Total</span>
                 <span class="font-black text-lg" style="color:{primary}"
                     >{fmt(grandTotal)}</span
                 >
             </div>
+            {#if isWarisSelected}
+                <p class="text-[11px] text-slate-500 leading-relaxed">
+                    * Tagihan QRIS akhir otomatis ditambah biaya kode unik 3 angka (Rp 100–Rp 999) saat pesanan dibuat.
+                </p>
+            {/if}
         </div>
 
         {#if isCheckoutLocked}

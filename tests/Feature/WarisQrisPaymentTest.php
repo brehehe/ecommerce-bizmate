@@ -385,4 +385,17 @@ test('it automatically generates waris dynamic qris during checkout', function (
     expect($gatewayResp['qr_image_url'])->toBe('data:image/svg+xml;base64,CHECKOUT_QR_CODE')
         ->and($gatewayResp['qr_string'])->toBe('00020101021226500016ID.CO.QRIS.WWW...')
         ->and($gatewayResp['qris_source']['nmid'])->toBe('ID102003891023');
+
+    // Verify 3-digit random unique code (100-999) was generated and added to grand_total
+    $uniqueCodeCost = collect($transaction->additional_costs)->firstWhere('id', 'waris_unique_code');
+    expect($uniqueCodeCost)->not->toBeNull()
+        ->and((int) $uniqueCodeCost['value'])->toBeGreaterThanOrEqual(100)
+        ->and((int) $uniqueCodeCost['value'])->toBeLessThanOrEqual(999)
+        ->and((int) $transaction->grand_total)->toBe(160000 + (int) $uniqueCodeCost['value'])
+        ->and((int) ($gatewayResp['unique_code'] ?? 0))->toBe((int) $uniqueCodeCost['value']);
+
+    Http::assertSent(function ($request) use ($transaction) {
+        return $request->url() === 'https://analisis.giradia.id/api/v1/qris/generate'
+            && (int) $request['amount'] === (int) $transaction->grand_total;
+    });
 });

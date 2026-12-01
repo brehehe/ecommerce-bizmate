@@ -296,3 +296,46 @@ test('adding item with redirect_to_cart redirects directly to cart page', functi
     $response->assertRedirect(route('cart.index'));
     $response->assertSessionHas('success', 'Menu berhasil ditambahkan ke keranjang!');
 });
+
+test('seller can toggle product stock off and on and out-of-stock menu cannot be added to cart', function () {
+    $this->restoUserA->update(['is_seller' => true]);
+
+    // Turn stock OFF -> stock=0, is_unlimited=false
+    $this->actingAs($this->restoUserA)
+        ->post(route('admin.products.toggle-stock', $this->productA1->id), ['available' => false])
+        ->assertRedirect();
+
+    $this->productA1->refresh();
+    expect($this->productA1->productStock->stock)->toBe(0)
+        ->and($this->productA1->productStock->is_unlimited)->toBeFalse();
+
+    // Customer cannot add out-of-stock item to cart
+    $this->actingAs($this->customer)
+        ->post('/cart', [
+            'product_id' => $this->productA1->id,
+            'quantity' => 1,
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('error');
+
+    expect(CartItem::where('user_id', $this->customer->id)->count())->toBe(0);
+
+    // Turn stock ON -> is_unlimited=true
+    $this->actingAs($this->restoUserA)
+        ->post(route('admin.products.toggle-stock', $this->productA1->id), ['available' => true])
+        ->assertRedirect();
+
+    $this->productA1->refresh();
+    expect($this->productA1->productStock->is_unlimited)->toBeTrue();
+
+    // Now customer can add item to cart again
+    $this->actingAs($this->customer)
+        ->post('/cart', [
+            'product_id' => $this->productA1->id,
+            'quantity' => 1,
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect(CartItem::where('user_id', $this->customer->id)->count())->toBe(1);
+});

@@ -1,6 +1,7 @@
 <script lang="ts">
     import AdminLayout from '@/components/layouts/AdminLayout.svelte';
     import OrderItemModifiers from '@/components/Storefront/OrderItemModifiers.svelte';
+    import { updateStatus as updateTransactionStatusRoute } from '@/routes/admin/transactions';
     import { page, router } from '@inertiajs/svelte';
     import { showToast } from '@/utils/toast';
 
@@ -405,14 +406,16 @@
     );
 
     function updateStatus() {
+        if (isUpdating) return;
         isUpdating = true;
         router.post(
-            `/admin/transactions/${transaction.id}/status`,
+            updateTransactionStatusRoute.url({ transaction: transaction.id }),
             {
                 status: newStatus,
                 cancel_reason: cancelReason,
             },
             {
+                preserveScroll: true,
                 onSuccess: () => {
                     showToast(
                         'Status transaksi berhasil diperbarui.',
@@ -431,13 +434,15 @@
     }
 
     function confirmPickup() {
+        if (isUpdating) return;
         isUpdating = true;
         router.post(
-            `/admin/transactions/${transaction.id}/status`,
+            updateTransactionStatusRoute.url({ transaction: transaction.id }),
             {
                 status: 'selesai',
             },
             {
+                preserveScroll: true,
                 onSuccess: () => {
                     showToast(
                         'Pesanan berhasil diserahterimakan (diambil)!',
@@ -459,13 +464,15 @@
     }
 
     function updateTransactionStatus(targetStatus: string, successMsg: string) {
+        if (isUpdating) return;
         isUpdating = true;
         router.post(
-            `/admin/transactions/${transaction.id}/status`,
+            updateTransactionStatusRoute.url({ transaction: transaction.id }),
             {
                 status: targetStatus,
             },
             {
+                preserveScroll: true,
                 onSuccess: () => {
                     showToast(successMsg, 'success');
                 },

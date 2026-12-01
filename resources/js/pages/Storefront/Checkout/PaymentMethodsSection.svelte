@@ -57,7 +57,9 @@
 <div
     class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden"
 >
-    <div class="py-3.5 px-4 flex items-center justify-between border-b border-slate-100 bg-slate-50/60">
+    <div
+        class="py-3.5 px-4 flex items-center justify-between border-b border-slate-100 bg-slate-50/60"
+    >
         <div class="flex items-center gap-2.5">
             <div
                 class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
@@ -66,8 +68,12 @@
                 <i class="ti ti-wallet text-base"></i>
             </div>
             <div>
-                <h2 class="font-bold text-slate-900 text-sm leading-tight">Metode Pembayaran</h2>
-                <p class="text-[11px] text-slate-500 mt-0.5">Pilih cara pembayaran pesanan</p>
+                <h2 class="font-bold text-slate-900 text-sm leading-tight">
+                    Metode Pembayaran
+                </h2>
+                <p class="text-[11px] text-slate-500 mt-0.5">
+                    Pilih cara pembayaran pesanan
+                </p>
             </div>
         </div>
     </div>
@@ -230,22 +236,22 @@
                         'Siapkan uang pas saat mengambil pesanan di resto atau saat makanan diantar oleh kurir resto.'}
                 </p>
             </div>
-        {:else if selectedPaymentMethod?.settings?.gateway === 'waris' || selectedPaymentMethod?.name
+        {:else if selectedPaymentMethod?.type === 'waris_qris' || selectedPaymentMethod?.bank_name === 'WARIS QRIS' || selectedPaymentMethod?.settings?.gateway === 'waris' || selectedPaymentMethod?.name
                 ?.toLowerCase()
                 .includes('waris')}
-            <!-- <div
-                class="mt-3 bg-rose-50/90 border border-rose-200/90 rounded-xl p-3 text-xs text-rose-900 space-y-1.5"
+            <div
+                class="mt-3 bg-blue-50/80 border border-blue-200/80 rounded-xl p-3 text-xs text-blue-950 space-y-1.5"
             >
-                <p class="font-bold flex items-center gap-1.5 text-rose-950">
-                    <i class="ti ti-bolt text-base text-rose-600"></i>
-                    {selectedPaymentMethod.name}
+                <p class="font-bold flex items-center gap-1.5 text-blue-950">
+                    <i class="ti ti-qrcode text-base text-blue-600"></i>
+                    <span>{selectedPaymentMethod.name} + Kode Unik 3 Angka</span
+                    >
                 </p>
-                <p class="text-[11.5px] text-rose-800 leading-relaxed">
-                    Kode QRIS dinamis akan dibuat otomatis secara instan setelah
-                    pesanan diajukan, pembayaran Anda langsung terverifikasi via
-                    sistem Webhook WARIS.
+                <p class="text-[11.5px] text-blue-900/90 leading-relaxed">
+                    Sistem otomatis menambahkan kode unik 3 digit (Rp100–Rp999)
+                    pada total tagihan untuk verifikasi pembayaran QRIS.
                 </p>
-            </div> -->
+            </div>
         {:else if selectedPaymentMethod?.bank_name === 'QRIS' || selectedPaymentMethod?.settings?.code === 'qris' || (selectedPaymentMethod?.type === 'manual' && selectedPaymentMethod?.name
                     ?.toLowerCase()
                     .includes('qris'))}

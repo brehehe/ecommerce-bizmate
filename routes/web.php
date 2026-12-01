@@ -317,6 +317,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'not_customer'])->gr
     Route::post('/products/import', [ProductController::class, 'importProducts'])->name('products.import');
     Route::post('/products/bulk-delete', [ProductController::class, 'bulkDelete'])->name('products.bulk-delete');
     Route::post('/products/{product}/toggle-active', [ProductController::class, 'toggleActive'])->name('products.toggle-active');
+    Route::post('/products/{product}/toggle-stock', [ProductController::class, 'toggleStock'])->name('products.toggle-stock');
     Route::post('/products/{product}/get-qris-listing', [ProductController::class, 'getQrisListing'])->name('products.get-qris-listing');
     Route::post('/products/{product}/renew-listing', [ProductController::class, 'renewListing'])->name('products.renew-listing');
     Route::post('/products/{product}/confirm-qris-listing', [ProductController::class, 'confirmQrisListing'])->name('products.confirm-qris-listing');
@@ -449,7 +450,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'not_customer'])->gr
     Route::post('/transactions', [AdminTransactionController::class, 'store'])->name('transactions.store');
     Route::get('/transactions/find-by-number/{number}', [AdminTransactionController::class, 'findByNumber'])->name('transactions.find-by-number');
     Route::get('/transactions/{transaction}', [AdminTransactionController::class, 'show'])->name('transactions.show');
-    Route::match(['get', 'post'], '/transactions/{transaction}/status', [AdminTransactionController::class, 'updateStatus'])->name('transactions.update-status');
+    Route::match(['get', 'post', 'put', 'patch'], '/transactions/{transaction}/status', [AdminTransactionController::class, 'updateStatus'])->name('transactions.update-status');
+    Route::match(['get', 'post', 'put', 'patch'], '/transactions/{transaction}/update-status', [AdminTransactionController::class, 'updateStatus'])->name('transactions.update-status-alias');
     Route::post('/transactions/{transaction}/confirm-payment', [AdminTransactionController::class, 'confirmPayment'])->name('transactions.confirm-payment');
     Route::post('/transactions/{transaction}/reject-payment', [AdminTransactionController::class, 'rejectPayment'])->name('transactions.reject-payment');
     Route::post('/transactions/{transaction}/change-payment-method', [AdminTransactionController::class, 'changePaymentMethod'])->name('transactions.change-payment-method');

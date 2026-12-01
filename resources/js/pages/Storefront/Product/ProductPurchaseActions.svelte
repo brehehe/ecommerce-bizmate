@@ -116,15 +116,21 @@
 
         <button
             type="button"
+            disabled={isRestoClosed || isEffectivelyOutOfStock}
             onclick={() => (showFoodModifierModal = true)}
-            class="foodpick-action mt-4 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-orange-300 bg-white px-4 py-2.5 text-sm font-semibold text-orange-800 transition-colors hover:bg-orange-50 active:bg-orange-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
+            class="foodpick-action mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-semibold transition-colors {isRestoClosed ||
+            isEffectivelyOutOfStock
+                ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400'
+                : 'cursor-pointer border-orange-300 bg-white text-orange-800 hover:bg-orange-50 active:bg-orange-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600'}"
         >
             <i class="ti ti-adjustments-horizontal text-base" aria-hidden="true"
             ></i>
             <span
-                >{productModifiers.length > 0
-                    ? 'Atur topping'
-                    : 'Tambahkan catatan pesanan'}</span
+                >{isEffectivelyOutOfStock
+                    ? 'Stok Habis'
+                    : productModifiers.length > 0
+                      ? 'Atur topping'
+                      : 'Tambahkan catatan pesanan'}</span
             >
         </button>
     </section>

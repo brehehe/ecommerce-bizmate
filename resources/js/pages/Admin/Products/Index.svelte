@@ -503,6 +503,7 @@
         edit as adminProductsEdit,
         destroy as adminProductsDestroy,
         toggleActive as adminProductsToggleActive,
+        toggleStock as adminProductsToggleStock,
         bulkDelete as adminProductsBulkDelete,
         reorder as adminProductsReorder,
         exportMethod as adminProductsExport,
@@ -1142,6 +1143,30 @@
                 onSuccess: () => {
                     // optionally show a toast
                 },
+            },
+        );
+    }
+
+    function isStockAvailable(product) {
+        const master = product?.product_stock;
+        const variants = product?.variants || [];
+        if (variants.length > 0) {
+            return variants.some((v) => {
+                const eff = v.product_stock ?? master;
+                return !eff || eff.is_unlimited || Number(eff.stock ?? 0) > 0;
+            });
+        }
+        if (!master) return true;
+        return Boolean(master.is_unlimited) || Number(master.stock ?? 0) > 0;
+    }
+
+    function toggleStock(product) {
+        router.post(
+            adminProductsToggleStock.url({ product: product.id }),
+            {},
+            {
+                preserveScroll: true,
+                preserveState: true,
             },
         );
     }
@@ -1918,6 +1943,33 @@
                                                         >
                                                     </div>
                                                 {/if}
+                                                <!-- Quick Stock On/Off Toggle -->
+                                                <div class="mt-1.5 flex items-center gap-1.5">
+                                                    <label
+                                                        class="relative inline-flex items-center gap-1.5 cursor-pointer"
+                                                        title={isStockAvailable(product)
+                                                            ? 'Klik untuk tandai Stok Habis (Off)'
+                                                            : 'Klik untuk aktifkan Stok (On)'}
+                                                    >
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={isStockAvailable(product)}
+                                                            onchange={() => toggleStock(product)}
+                                                            class="sr-only peer"
+                                                            aria-label={`Status stok ${product.name}`}
+                                                        />
+                                                        <div
+                                                            class="w-7 h-4 bg-rose-200 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-3"
+                                                        ></div>
+                                                        <span
+                                                            class="text-[10px] font-bold {isStockAvailable(product)
+                                                                ? 'text-emerald-700'
+                                                                : 'text-rose-600'}"
+                                                        >
+                                                            {isStockAvailable(product) ? 'Tersedia' : 'Stok Habis'}
+                                                        </span>
+                                                    </label>
+                                                </div>
                                             </div>
                                         </td>
                                         <td
@@ -2450,6 +2502,30 @@
                                                 ).toLocaleString('id-ID')}
                                             </p>
                                         {/if}
+                                        <!-- Mobile Quick Stock On/Off -->
+                                        <div class="mt-2.5 flex items-center gap-2">
+                                            <label
+                                                class="relative inline-flex items-center gap-1.5 cursor-pointer"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    checked={isStockAvailable(product)}
+                                                    onchange={() => toggleStock(product)}
+                                                    class="sr-only peer"
+                                                    aria-label={`Status stok ${product.name}`}
+                                                />
+                                                <div
+                                                    class="w-7 h-4 bg-rose-200 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-3"
+                                                ></div>
+                                                <span
+                                                    class="text-[11px] font-bold {isStockAvailable(product)
+                                                        ? 'text-emerald-700'
+                                                        : 'text-rose-600'}"
+                                                >
+                                                    {isStockAvailable(product) ? 'Stok Tersedia' : 'Stok Habis'}
+                                                </span>
+                                            </label>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

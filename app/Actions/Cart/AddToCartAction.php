@@ -63,11 +63,15 @@ class AddToCartAction
             }
         }
 
-        $stockRecord = $variant ? $variant->productStock : $product->productStock;
+        $stockRecord = ($variant ? $variant->productStock : null) ?? $product->productStock;
         $productLabel = $variant ? "{$product->name} (".($variant->sku ?: 'Varian').')' : $product->name;
         $hasCustomization = ! empty($note) || ! empty($selectedModifiers);
         $modifierHash = $hasCustomization ? md5(($note ?? '').serialize($selectedModifiers ?? [])) : '';
         $cartKey = "{$productId}_".($variantId ?? '0').($modifierHash ? "_{$modifierHash}" : '');
+
+        if ($stockRecord && ! $stockRecord->is_unlimited && $stockRecord->stock <= 0) {
+            return ['success' => false, 'message' => "Stok {$productLabel} sedang habis."];
+        }
 
         if ($stockRecord && ! $stockRecord->is_unlimited) {
             $existingQty = 0;

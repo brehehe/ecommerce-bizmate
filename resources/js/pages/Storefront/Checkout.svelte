@@ -524,6 +524,17 @@
     const selectedPaymentMethod = $derived(
         paymentMethods.find((pm: any) => pm.id === selectedPaymentMethodId),
     );
+    const isWarisSelected = $derived(
+        Boolean(
+            selectedPaymentMethod &&
+                (selectedPaymentMethod.type === 'waris_qris' ||
+                    selectedPaymentMethod.bank_name === 'WARIS QRIS' ||
+                    selectedPaymentMethod.settings?.gateway === 'waris' ||
+                    String(selectedPaymentMethod.name || '')
+                        .toLowerCase()
+                        .includes('waris')),
+        ),
+    );
 
     $effect(() => {
         if (!selectedPaymentMethodId && paymentMethods?.length > 0) {
@@ -723,28 +734,23 @@
 
         let startM = openTotalM;
 
-        const prepMinutes = isFoodPickMode
-            ? Number(foodpickConfig.default_prep_minutes) || 20
-            : 60;
+        const prepMinutes = Math.max(
+            60,
+            isFoodPickMode
+                ? Number(foodpickConfig.default_prep_minutes) || 60
+                : 60,
+        );
         const intervalMinutes = isFoodPickMode
             ? Number(foodpickConfig.slot_interval_minutes) || 15
             : 30;
 
         if (isToday) {
             const now = new Date();
-            const nowBuffer = new Date(now.getTime() + prepMinutes * 60 * 1000);
-            let bH = nowBuffer.getHours();
-            let bM = nowBuffer.getMinutes();
-            const rem = bM % intervalMinutes;
-            if (rem !== 0) {
-                bM += intervalMinutes - rem;
-                if (bM >= 60) {
-                    bH += Math.floor(bM / 60);
-                    bM = bM % 60;
-                }
-            }
-            const bufferTotalM = bH * 60 + bM;
-            startM = Math.max(openTotalM, bufferTotalM);
+            const nowTotalM = now.getHours() * 60 + now.getMinutes();
+            const bufferedTotalM = nowTotalM + prepMinutes;
+            // Jeda minimal 1 jam dibulatkan ke jam berikutnya (mis. 10:33 -> 12:00 dan selanjutnya)
+            const roundedHourM = Math.ceil(bufferedTotalM / 60) * 60;
+            startM = Math.max(openTotalM, roundedHourM);
         }
 
         const slots: string[] = [];
@@ -3526,6 +3532,7 @@
                         {fmt}
                         {submitCheckout}
                         {isFoodPickMode}
+                        {isWarisSelected}
                     />
                 </div>
             </div>
@@ -3538,6 +3545,7 @@
             {isCheckoutDisabled}
             {fmt}
             {submitCheckout}
+            {isWarisSelected}
         />
     </div>
 

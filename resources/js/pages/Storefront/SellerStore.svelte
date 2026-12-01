@@ -111,6 +111,24 @@
         );
     }
 
+    function isProductOutOfStock(product: any): boolean {
+        const master = product?.product_stock;
+        const variants = product?.variants || [];
+        if (variants.length > 0) {
+            return variants.every((v: any) => {
+                const eff = v.product_stock ?? master;
+                return (
+                    eff &&
+                    !eff.is_unlimited &&
+                    Number(eff.stock ?? 0) <= 0
+                );
+            });
+        }
+        return Boolean(
+            master && !master.is_unlimited && Number(master.stock ?? 0) <= 0,
+        );
+    }
+
     function handleAddToCart(product: any, e: MouseEvent) {
         e.preventDefault();
         e.stopPropagation();
@@ -125,6 +143,11 @@
                 'Resto sedang tutup sementara dan tidak dapat menerima pesanan saat ini.',
                 'error',
             );
+            return;
+        }
+
+        if (isProductOutOfStock(product)) {
+            showToast('Stok menu ini sedang habis.', 'error');
             return;
         }
 
@@ -704,9 +727,14 @@
                     {@const cleanDesc = stripHtml(
                         product.description || product.summary,
                     )}
+                    {@const outOfStock = isProductOutOfStock(product)}
+                    {@const isCardDisabled =
+                        resto?.is_open_now === false || outOfStock}
 
                     <article
-                        class="group relative flex flex-col justify-between gap-4 border-b border-slate-200 bg-white px-4 py-5 transition-colors hover:bg-orange-50/30 md:rounded-2xl md:border md:p-5"
+                        class="group relative flex flex-col justify-between gap-4 border-b border-slate-200 bg-white px-4 py-5 transition-colors md:rounded-2xl md:border md:p-5 {outOfStock
+                            ? 'opacity-80'
+                            : 'hover:bg-orange-50/30'}"
                     >
                         <div class="flex items-start justify-between gap-4">
                             <!-- Left: Details -->
@@ -715,11 +743,20 @@
                                     class="flex items-center gap-1.5 flex-wrap"
                                 >
                                     <h3
-                                        class="font-outfit line-clamp-2 text-base font-black leading-snug text-slate-950 transition-opacity group-hover:opacity-85 sm:text-lg"
+                                        class="font-outfit line-clamp-2 text-base font-black leading-snug transition-opacity sm:text-lg {outOfStock
+                                            ? 'text-slate-500'
+                                            : 'text-slate-950 group-hover:opacity-85'}"
                                     >
                                         {product.name}
                                     </h3>
-                                    {#if isPromo && discountPct > 0}
+                                    {#if outOfStock}
+                                        <span
+                                            class="inline-flex items-center rounded-md bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700"
+                                        >
+                                            Stok Habis
+                                        </span>
+                                    {/if}
+                                    {#if isPromo && discountPct > 0 && !outOfStock}
                                         <span
                                             class="text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md shadow-2xs"
                                             style="background-color: {secondary};"
@@ -765,7 +802,9 @@
                                         height="128"
                                         loading="lazy"
                                         decoding="async"
-                                        class="h-28 w-28 rounded-xl border border-slate-100 object-cover transition-transform duration-200 group-hover:scale-[1.02] sm:h-32 sm:w-32"
+                                        class="h-28 w-28 rounded-xl border border-slate-100 object-cover transition-transform duration-200 sm:h-32 sm:w-32 {outOfStock
+                                            ? 'grayscale opacity-60'
+                                            : 'group-hover:scale-[1.02]'}"
                                         onerror={(e) => {
                                             (
                                                 e.currentTarget as HTMLImageElement
@@ -814,26 +853,29 @@
 
                             <button
                                 type="button"
-                                disabled={resto?.is_open_now === false}
+                                disabled={isCardDisabled}
                                 onclick={(e) => handleAddToCart(product, e)}
-                                class="inline-flex min-h-11 items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition-[background-color,opacity,transform] {resto?.is_open_now ===
-                                false
+                                class="inline-flex min-h-11 items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition-[background-color,opacity,transform] {isCardDisabled
                                     ? 'cursor-not-allowed border border-slate-200 bg-slate-200 text-slate-500'
                                     : 'cursor-pointer text-white shadow-sm hover:opacity-90 active:scale-[0.98]'}"
-                                style={resto?.is_open_now !== false
+                                style={!isCardDisabled
                                     ? `background-color: ${actionColor};`
                                     : ''}
                             >
                                 <i
                                     class="ti {resto?.is_open_now === false
                                         ? 'ti-lock'
-                                        : 'ti-shopping-bag-plus'} text-base"
+                                        : outOfStock
+                                          ? 'ti-package-off'
+                                          : 'ti-shopping-bag-plus'} text-base"
                                     aria-hidden="true"
                                 ></i>
                                 <span
                                     >{resto?.is_open_now === false
                                         ? 'Resto Tutup'
-                                        : 'Pilih Menu'}</span
+                                        : outOfStock
+                                          ? 'Stok Habis'
+                                          : 'Pilih Menu'}</span
                                 >
                             </button>
                         </div>
@@ -857,9 +899,12 @@
                     {@const discountPct = isPromo
                         ? product.discount_percentage
                         : 0}
+                    {@const outOfStock = isProductOutOfStock(product)}
 
                     <div
-                        class="relative group bg-white border border-slate-100 hover:border-slate-200 hover:shadow-lg rounded-xl overflow-hidden transition flex flex-col h-full"
+                        class="relative group bg-white border border-slate-100 hover:border-slate-200 hover:shadow-lg rounded-xl overflow-hidden transition flex flex-col h-full {outOfStock
+                            ? 'opacity-80'
+                            : ''}"
                     >
                         <a
                             href={`/products/${product.id}`}
@@ -993,12 +1038,21 @@
                             <div class="px-2.5 pb-2.5">
                                 <button
                                     type="button"
+                                    disabled={outOfStock || resto?.is_open_now === false}
                                     onclick={(e) => handleAddToCart(product, e)}
-                                    class="w-full py-1.5 text-xs font-bold rounded-lg border transition cursor-pointer"
-                                    style="border-color: {primary}; color: {primary};"
-                                    class:hover:text-white={true}
+                                    class="w-full py-1.5 text-xs font-bold rounded-lg border transition {outOfStock ||
+                                    resto?.is_open_now === false
+                                        ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400'
+                                        : 'cursor-pointer hover:text-white'}"
+                                    style={!outOfStock && resto?.is_open_now !== false
+                                        ? `border-color: ${primary}; color: ${primary};`
+                                        : ''}
                                 >
-                                    + Keranjang
+                                    {outOfStock
+                                        ? 'Stok Habis'
+                                        : resto?.is_open_now === false
+                                          ? 'Resto Tutup'
+                                          : '+ Keranjang'}
                                 </button>
                             </div>
                         {/if}

@@ -214,7 +214,7 @@ class KitchenController extends Controller
      */
     public function updateStatus(Request $request, Transaction $transaction): RedirectResponse
     {
-        if ($request->isMethod('get')) {
+        if ($request->isMethod('get') || $request->isMethod('head')) {
             return redirect()->route('admin.kitchen.index');
         }
 
@@ -288,7 +288,13 @@ class KitchenController extends Controller
         }
 
         $previousUrl = url()->previous();
-        if ($previousUrl && ! str_contains($previousUrl, 'update-status')) {
+        $previousPath = $previousUrl ? (string) parse_url($previousUrl, PHP_URL_PATH) : '';
+        if (
+            $previousUrl
+            && str_starts_with($previousPath, '/admin/kitchen')
+            && ! str_contains($previousPath, 'update-status')
+            && ! str_contains($previousPath, '/status')
+        ) {
             return redirect()->to($previousUrl)->with('success', "Status tiket #{$transaction->transaction_number} berhasil diperbarui: {$statusLabels[$newStatus]}");
         }
 

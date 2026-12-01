@@ -1360,6 +1360,17 @@
                                         </div>
                                     {/if}
 
+                                    {#if transaction.additional_costs && Array.isArray(transaction.additional_costs)}
+                                        {#each transaction.additional_costs as cost}
+                                            {#if Number(cost.value) > 0}
+                                                <div class="flex justify-between">
+                                                    <span>{cost.name}</span>
+                                                    <span class="font-semibold text-slate-800">{formatRupiah(cost.value)}</span>
+                                                </div>
+                                            {/if}
+                                        {/each}
+                                    {/if}
+
                                     <div class="flex justify-between items-center pt-2.5 border-t border-slate-100 text-sm font-black text-slate-900">
                                         <span>Total Pembayaran</span>
                                         <span class="text-base" style="color: {primary};">

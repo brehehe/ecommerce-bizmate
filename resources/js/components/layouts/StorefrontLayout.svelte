@@ -2581,26 +2581,12 @@
                 {/if}
 
                 {#if isFoodPick}
-                    <!-- Logo / Store name (Gantikan search bar di mobile) -->
+                    <!-- Store name di mobile (tanpa logo agar bersih & lega) -->
                     <Link
                         href="/"
                         prefetch
-                        class="flex items-center gap-2 flex-grow min-w-0 py-0.5"
+                        class="flex items-center flex-grow min-w-0 py-1.5 pl-0.5"
                     >
-                        {#if storeLogo}
-                            <img
-                                src={storeLogo}
-                                alt={storeName}
-                                class="h-8 max-h-8 w-auto object-contain rounded-md"
-                            />
-                        {:else}
-                            <div
-                                class="w-8 h-8 rounded-lg flex items-center justify-center text-white shrink-0"
-                                style="background: rgba(255,255,255,0.2);"
-                            >
-                                <i class="ti ti-tools-kitchen-2 text-lg"></i>
-                            </div>
-                        {/if}
                         <span
                             class="font-outfit font-black text-base text-white truncate leading-tight tracking-tight"
                             >{storeName}</span

@@ -1,6 +1,7 @@
 <script>
     import AdminLayout from '@/components/layouts/AdminLayout.svelte';
     import { useForm, page, inertia, router } from '@inertiajs/svelte';
+    import { toggleStock as adminProductsToggleStock } from '@/routes/admin/products';
     import Input from '@/components/ui/Input.svelte';
     import Toggle from '@/components/ui/Toggle.svelte';
     import Pagination from '@/components/ui/Pagination.svelte';
@@ -74,6 +75,55 @@
         } else {
             product.expanded = true;
         }
+    }
+
+    function isProductAvailable(product) {
+        if (product.has_variants && product.use_custom) {
+            return product.variants.some((v) => {
+                const isUnl = v.stock !== '' ? v.is_unlimited : product.is_unlimited;
+                const stk = v.stock !== '' ? Number(v.stock || 0) : Number(product.stock || 0);
+                return isUnl || stk > 0;
+            });
+        }
+        return Boolean(product.is_unlimited) || Number(product.stock || 0) > 0;
+    }
+
+    function toggleQuickStock(product) {
+        const nextAvailable = !isProductAvailable(product);
+        if (nextAvailable) {
+            product.is_unlimited = true;
+            if (Number(product.stock || 0) <= 0) {
+                product.stock = 100;
+            }
+            if (product.has_variants && product.use_custom) {
+                product.variants.forEach((v) => {
+                    if (v.stock !== '' && !v.is_unlimited && Number(v.stock || 0) <= 0) {
+                        v.stock = 100;
+                        v.is_unlimited = true;
+                    }
+                });
+            }
+        } else {
+            product.is_unlimited = false;
+            product.stock = 0;
+            if (product.has_variants && product.use_custom) {
+                product.variants.forEach((v) => {
+                    if (v.stock !== '') {
+                        v.stock = 0;
+                        v.is_unlimited = false;
+                    }
+                });
+            }
+        }
+
+        router.post(
+            adminProductsToggleStock.url({ product: product.id }),
+            { available: nextAvailable },
+            {
+                preserveScroll: true,
+                preserveState: true,
+            },
+        );
     }
 
     // svelte-ignore state_referenced_locally
@@ -239,6 +289,7 @@
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 {#each localProducts as product (product.id)}
+                                    {@const available = isProductAvailable(product)}
                                     <!-- Master Row -->
                                     <tr
                                         class="hover:bg-slate-50/50 transition-colors group"
@@ -335,6 +386,32 @@
                                             <div
                                                 class="flex items-center gap-3 flex-wrap"
                                             >
+                                                <!-- Quick Stock On/Off (Tersedia / Habis) -->
+                                                <label
+                                                    class="relative inline-flex items-center gap-1.5 cursor-pointer"
+                                                    title={available
+                                                        ? 'Stok Tersedia (klik untuk tandai Habis)'
+                                                        : 'Stok Habis (klik untuk aktifkan lagi)'}
+                                                >
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={available}
+                                                        onchange={() => toggleQuickStock(product)}
+                                                        class="sr-only peer"
+                                                        aria-label={`Status stok ${product.name}`}
+                                                    />
+                                                    <div
+                                                        class="w-8 h-4 bg-rose-200 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4"
+                                                    ></div>
+                                                    <span
+                                                        class="text-[11px] font-bold whitespace-nowrap {available
+                                                            ? 'text-emerald-700'
+                                                            : 'text-rose-600'}"
+                                                    >
+                                                        {available ? 'On (Tersedia)' : 'Off (Habis)'}
+                                                    </span>
+                                                </label>
+
                                                 {#if product.has_variants}
                                                     <!-- Toggle Kustom Varian -->
                                                     <label
