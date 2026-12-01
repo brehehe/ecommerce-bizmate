@@ -708,7 +708,7 @@
                 </div>
             {/if}
             <div
-                class="-mx-4 grid grid-cols-1 gap-0 md:mx-0 md:grid-cols-2 md:gap-5"
+                class="-mx-4 grid grid-cols-1 gap-2.5 bg-slate-100/90 md:mx-0 md:bg-transparent md:grid-cols-2 md:gap-5"
             >
                 {#each displayProducts as product (product.id)}
                     {@const img = getProductImage(product)}
@@ -730,8 +730,8 @@
                         resto?.is_open_now === false || outOfStock}
 
                     <article
-                        class="group relative flex flex-col justify-between gap-4 border-b border-slate-200 bg-white px-4 py-5 transition-colors md:rounded-2xl md:border md:p-5 {outOfStock
-                            ? 'opacity-80'
+                        class="group relative flex flex-col justify-between gap-4 border-y border-slate-200/80 bg-white px-4 py-5 transition-colors md:rounded-2xl md:border md:p-5 {outOfStock
+                            ? 'opacity-85'
                             : 'hover:bg-orange-50/30'}"
                     >
                         <div class="flex items-start justify-between gap-4">
@@ -747,13 +747,6 @@
                                     >
                                         {product.name}
                                     </h3>
-                                    {#if outOfStock}
-                                        <span
-                                            class="inline-flex items-center rounded-md bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700"
-                                        >
-                                            Stok Habis
-                                        </span>
-                                    {/if}
                                     {#if isPromo && discountPct > 0 && !outOfStock}
                                         <span
                                             class="text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md shadow-2xs"
@@ -771,23 +764,6 @@
                                         {cleanDesc}
                                     </p>
                                 {/if}
-
-                                <!-- Price -->
-                                <div class="mt-3 flex items-baseline gap-2">
-                                    <span
-                                        class="text-base font-black tracking-tight sm:text-lg"
-                                        style="color: {actionColor};"
-                                    >
-                                        {formatPrice(price)}
-                                    </span>
-                                    {#if isPromo && originalPrice > 0}
-                                        <span
-                                            class="text-xs text-slate-400 line-through font-semibold"
-                                        >
-                                            {formatPrice(originalPrice)}
-                                        </span>
-                                    {/if}
-                                </div>
                             </div>
 
                             <!-- Right: Food Photo with optional Edit link -->
@@ -832,28 +808,33 @@
                             </div>
                         </div>
 
+                        <!-- Bottom Row: Price (Left) aligned horizontally with Action Button (Right) -->
                         <div
-                            class="flex min-h-11 items-center justify-between gap-3 border-t border-slate-100 pt-3"
+                            class="flex min-h-11 items-center justify-between gap-3 pt-1"
                         >
-                            {#if product.menu_modifiers?.length > 0 || product.menuModifiers?.length > 0}
+                            <div class="flex items-baseline gap-2 min-w-0">
                                 <span
-                                    class="flex items-center gap-1.5 text-sm text-slate-500"
+                                    class="text-base font-black tracking-tight sm:text-lg {outOfStock
+                                        ? 'text-slate-400'
+                                        : ''}"
+                                    style={!outOfStock ? `color: ${actionColor};` : ''}
                                 >
-                                    <i
-                                        class="ti ti-adjustments-horizontal text-base"
-                                        aria-hidden="true"
-                                    ></i>
-                                    <span>Pilihan tersedia</span>
+                                    {formatPrice(price)}
                                 </span>
-                            {:else}
-                                <span></span>
-                            {/if}
+                                {#if isPromo && originalPrice > 0}
+                                    <span
+                                        class="text-xs text-slate-400 line-through font-semibold"
+                                    >
+                                        {formatPrice(originalPrice)}
+                                    </span>
+                                {/if}
+                            </div>
 
                             <button
                                 type="button"
                                 disabled={isCardDisabled}
                                 onclick={(e) => handleAddToCart(product, e)}
-                                class="inline-flex min-h-11 items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition-[background-color,opacity,transform] {isCardDisabled
+                                class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition-[background-color,opacity,transform] {isCardDisabled
                                     ? 'cursor-not-allowed border border-slate-200 bg-slate-200 text-slate-500'
                                     : 'cursor-pointer text-white shadow-sm hover:opacity-90 active:scale-[0.98]'}"
                                 style={!isCardDisabled
