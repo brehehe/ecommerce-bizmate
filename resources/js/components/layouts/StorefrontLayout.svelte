@@ -1750,7 +1750,7 @@
                         prefetch
                         class="flex items-center gap-2.5 shrink-0"
                     >
-                        {#if storeLogo}
+                        <!-- {#if storeLogo}
                             <img
                                 src={storeLogo}
                                 alt={storeName}
@@ -1763,7 +1763,7 @@
                             >
                                 <i class="ti ti-shopping-bag"></i>
                             </div>
-                        {/if}
+                        {/if} -->
                         <span
                             class="font-outfit font-black text-xl text-white tracking-tight"
                             >{storeName}</span

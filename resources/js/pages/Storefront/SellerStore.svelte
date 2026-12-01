@@ -117,11 +117,7 @@
         if (variants.length > 0) {
             return variants.every((v: any) => {
                 const eff = v.product_stock ?? master;
-                return (
-                    eff &&
-                    !eff.is_unlimited &&
-                    Number(eff.stock ?? 0) <= 0
-                );
+                return eff && !eff.is_unlimited && Number(eff.stock ?? 0) <= 0;
             });
         }
         return Boolean(
@@ -264,7 +260,9 @@
     <!-- ── Store Hero Header ─────────────────────────────── -->
     <div class="bg-white border-b border-slate-200/80">
         <!-- Cover Banner (panjang ke bawah agar foto menu/banner resto tampak menggugah & proporsional) -->
-        <div class="relative h-52 sm:h-68 md:h-80 lg:h-96 overflow-hidden bg-slate-900">
+        <div
+            class="relative h-52 sm:h-68 md:h-80 lg:h-96 overflow-hidden bg-slate-900"
+        >
             {#if restoBannerUrl}
                 <img
                     src={restoBannerUrl}
@@ -1038,13 +1036,15 @@
                             <div class="px-2.5 pb-2.5">
                                 <button
                                     type="button"
-                                    disabled={outOfStock || resto?.is_open_now === false}
+                                    disabled={outOfStock ||
+                                        resto?.is_open_now === false}
                                     onclick={(e) => handleAddToCart(product, e)}
                                     class="w-full py-1.5 text-xs font-bold rounded-lg border transition {outOfStock ||
                                     resto?.is_open_now === false
                                         ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400'
                                         : 'cursor-pointer hover:text-white'}"
-                                    style={!outOfStock && resto?.is_open_now !== false
+                                    style={!outOfStock &&
+                                    resto?.is_open_now !== false
                                         ? `border-color: ${primary}; color: ${primary};`
                                         : ''}
                                 >
