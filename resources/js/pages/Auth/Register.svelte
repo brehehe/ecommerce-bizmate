@@ -218,7 +218,7 @@
                 Buat Akun Baru
             </h2>
             <p class="text-sm text-slate-500 font-medium mb-6">
-                Daftar cepat dengan akun Google, PadelGigs, atau lengkapi data di bawah.
+                Daftar cepat dengan lengkapi data anda di bawah.
             </p>
 
             {#if hasOAuthProviders}

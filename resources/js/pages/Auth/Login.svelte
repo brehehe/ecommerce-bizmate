@@ -238,7 +238,7 @@
                 Selamat Datang Kembali
             </h2>
             <p class="text-sm text-slate-500 font-medium mb-6">
-                Silakan masuk menggunakan akun Google, PadelGigs, atau email Anda.
+                Silakan masuk menggunakan akun email Anda.
             </p>
 
             {#if hasOAuthProviders}
