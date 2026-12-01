@@ -5,7 +5,7 @@ use App\Models\Product;
 use App\Models\Setting;
 
 test('home page renders opengraph and description meta tags for social link sharing', function () {
-    Setting::updateOrCreate(['key' => 'store_name'], ['value' => 'Bizmate Store']);
+    Setting::updateOrCreate(['key' => 'store_name'], ['value' => 'Food Pick']);
     Setting::updateOrCreate(['key' => 'store_description'], ['value' => 'Toko online terpercaya serba lengkap']);
     Setting::updateOrCreate(['key' => 'store_logo'], ['value' => '/logos/default-logo.png']);
 
@@ -14,7 +14,7 @@ test('home page renders opengraph and description meta tags for social link shar
     $response->assertOk();
     $content = $response->getContent();
 
-    expect($content)->toContain('<meta property="og:title" content="Bizmate Store - Toko Online">')
+    expect($content)->toContain('<meta property="og:title" content="Food Pick">')
         ->and($content)->toContain('<meta property="og:description" content="Toko online terpercaya serba lengkap">')
         ->and($content)->toContain('<meta name="description" content="Toko online terpercaya serba lengkap">')
         ->and($content)->toContain('<meta property="og:type" content="website">')
@@ -22,7 +22,7 @@ test('home page renders opengraph and description meta tags for social link shar
 });
 
 test('product page renders product specific opengraph tags', function () {
-    Setting::updateOrCreate(['key' => 'store_name'], ['value' => 'Bizmate Store']);
+    Setting::updateOrCreate(['key' => 'store_name'], ['value' => 'Food Pick']);
 
     $category = Category::create([
         'name' => 'Olahraga',
@@ -44,7 +44,7 @@ test('product page renders product specific opengraph tags', function () {
     $content = $response->getContent();
 
     expect($content)->toContain('<meta property="og:type" content="product">')
-        ->and($content)->toContain('<meta property="og:title" content="Sepatu Olahraga Running Pro - Bizmate Store">')
+        ->and($content)->toContain('<meta property="og:title" content="Sepatu Olahraga Running Pro - Food Pick">')
         ->and($content)->toContain('<meta property="og:description" content="Sepatu lari ringan dan nyaman untuk maraton">')
         ->and($content)->toContain('https://example.com/sepatu.jpg');
 });

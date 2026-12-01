@@ -19,7 +19,7 @@ class SettingSeeder extends Seeder
             'store_whatsapp' => '6281234567890',
             'store_instagram' => '@bizmate.store',
             'store_tiktok' => '@bizmate.store',
-            'store_description' => 'Platform e-commerce premium terbaik untuk kebutuhan belanja online Anda.',
+            'store_description' => 'Platform Khusus Order Pick Up F&B Pertama di Indonesia.',
             'primary_color' => '#0c4cb4',
             'secondary_color' => '#1500ffc4',
             'tax_enabled' => '0',

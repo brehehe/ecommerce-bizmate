@@ -675,7 +675,11 @@
     <title>Pusat Chat - {storeName}</title>
 </svelte:head>
 
-<StorefrontLayout hideMobileHeader={true} hideMobileFooter={true} hideMobileBottomNav={true}>
+<StorefrontLayout
+    hideMobileHeader={true}
+    hideMobileFooter={true}
+    hideMobileBottomNav={true}
+>
     <div
         class="max-w-6xl mx-auto px-0 md:px-6 lg:px-8 py-0 md:py-8 w-full flex flex-col"
     >
@@ -911,7 +915,7 @@
                                 <span
                                     class="w-1.5 h-1.5 bg-emerald-400 rounded-full inline-block"
                                 ></span>
-                                Toko Online
+                                Food Pick
                             </p>
                         </div>
 
@@ -1258,7 +1262,9 @@
                         {/if}
 
                         <!-- Input Bar -->
-                        <div class="bg-white px-4 pt-3 pb-6 sm:pb-3 border-t border-slate-100">
+                        <div
+                            class="bg-white px-4 pt-3 pb-6 sm:pb-3 border-t border-slate-100"
+                        >
                             <div class="flex items-center gap-2.5">
                                 <button
                                     onclick={() =>

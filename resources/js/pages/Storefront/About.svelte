@@ -28,7 +28,7 @@
 </script>
 
 <svelte:head>
-    <title>Tentang Kami — {storeName || 'Toko Online'}</title>
+    <title>Tentang Kami — {storeName || 'Food Pick'}</title>
 </svelte:head>
 
 <AccountLayout activeMenu="about">
