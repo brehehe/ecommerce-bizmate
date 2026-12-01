@@ -30,12 +30,11 @@
         },
     } = $props();
 
-    const primary = $derived(
-        (page.props as any).theme?.primary_color ?? '#0c4cb4',
-    );
-    const secondary = $derived(
-        (page.props as any).theme?.secondary_color ?? '#fa7315',
-    );
+    type KitchenColumnKey =
+        | 'pesanan_masuk'
+        | 'dimasak'
+        | 'siap_diambil'
+        | 'selesai';
 
     let currentTime = $state('');
     let processingTicketId = $state<string | null>(null);
@@ -43,6 +42,16 @@
     let searchQuery = $state('');
     let autoRefreshTimer: any = null;
     let clockTimer: any = null;
+    let mobileAccordion = $state<Record<KitchenColumnKey, boolean>>({
+        pesanan_masuk: true,
+        dimasak: false,
+        siap_diambil: false,
+        selesai: false,
+    });
+
+    const toggleMobileAccordion = (key: KitchenColumnKey) => {
+        mobileAccordion[key] = !mobileAccordion[key];
+    };
 
     const updateClock = () => {
         const now = new Date();
@@ -324,7 +333,7 @@
                     </p>
                 </div>
                 <div
-                    class="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-50 text-amber-600 border border-amber-100 text-lg"
+                    class="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-50 text-orange-600 border border-orange-100 text-lg"
                 >
                     <i class="ti ti-inbox"></i>
                 </div>
@@ -347,7 +356,7 @@
                     </p>
                 </div>
                 <div
-                    class="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600 border border-blue-100 text-lg"
+                    class="flex h-10 w-10 items-center justify-center rounded-lg bg-red-50 text-red-600 border border-red-100 text-lg"
                 >
                     <i class="ti ti-flame"></i>
                 </div>
@@ -370,7 +379,7 @@
                     </p>
                 </div>
                 <div
-                    class="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 text-lg"
+                    class="flex h-10 w-10 items-center justify-center rounded-lg bg-green-50 text-green-600 border border-green-100 text-lg"
                 >
                     <i class="ti ti-package"></i>
                 </div>
@@ -393,7 +402,7 @@
                     </p>
                 </div>
                 <div
-                    class="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-600 border border-slate-200 text-lg"
+                    class="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600 border border-blue-100 text-lg"
                 >
                     <i class="ti ti-check"></i>
                 </div>
@@ -499,37 +508,78 @@
         </div>
 
         <!-- Kanban Board Pipeline -->
+        {#snippet columnHeader(
+            key: KitchenColumnKey,
+            icon: string,
+            title: string,
+            count: number,
+            subtitle: string,
+            iconClass: string,
+            badgeClass: string,
+            subtitleClass: string,
+        )}
+            <button
+                type="button"
+                onclick={() => toggleMobileAccordion(key)}
+                aria-expanded={mobileAccordion[key]}
+                class="w-full flex items-center justify-between text-left cursor-pointer md:cursor-default md:pointer-events-none {mobileAccordion[
+                    key
+                ]
+                    ? 'pb-3 mb-3 border-b border-slate-200'
+                    : 'md:pb-3 md:mb-3 md:border-b md:border-slate-200'}"
+            >
+                <div class="flex items-center gap-2">
+                    <i class="ti {icon} {iconClass} text-base"></i>
+                    <span class="text-sm font-bold text-slate-900">{title}</span>
+                    <span
+                        class="rounded-full px-2 py-0.5 text-xs font-bold tabular-nums {badgeClass}"
+                    >
+                        {count}
+                    </span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span
+                        class="text-[10px] font-semibold uppercase tracking-wider {subtitleClass}"
+                    >
+                        {subtitle}
+                    </span>
+                    <i
+                        class="ti ti-chevron-down md:hidden text-slate-400 text-sm transition-transform duration-200 {mobileAccordion[
+                            key
+                        ]
+                            ? 'rotate-180'
+                            : ''}"
+                    ></i>
+                </div>
+            </button>
+        {/snippet}
+
         <div
             class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start"
         >
-            <!-- KOLOM 1: PESANAN MASUK -->
+            <!-- KOLOM 1: PESANAN MASUK (ORANGE) -->
             <div
-                class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col min-h-[550px]"
+                class="rounded-xl border border-orange-200/80 bg-slate-50/70 p-3.5 flex flex-col md:min-h-[550px]"
             >
-                <div
-                    class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200"
-                >
-                    <div class="flex items-center gap-2">
-                        <i class="ti ti-inbox text-amber-600 text-base"></i>
-                        <span class="text-sm font-bold text-slate-900"
-                            >Pesanan Masuk</span
-                        >
-                        <span
-                            class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 tabular-nums"
-                        >
-                            {filteredTickets.pesanan_masuk.length}
-                        </span>
-                    </div>
-                    <span
-                        class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider"
-                        >Antrean</span
-                    >
-                </div>
+                {@render columnHeader(
+                    'pesanan_masuk',
+                    'ti-inbox',
+                    'Pesanan Masuk',
+                    filteredTickets.pesanan_masuk.length,
+                    'Antrean',
+                    'text-orange-600',
+                    'bg-orange-100 text-orange-800',
+                    'text-orange-600',
+                )}
 
-                <div class="space-y-3 flex-1 overflow-y-auto">
+                <div
+                    class="space-y-3 flex-1 overflow-y-auto {mobileAccordion.pesanan_masuk
+                        ? 'block'
+                        : 'hidden md:block'}"
+                >
                     {#if filteredTickets.pesanan_masuk.length === 0}
                         <div
-                            class="text-center py-16 text-slate-400 text-xs italic"
+                            class="text-center py-6 md:py-16 text-slate-400 text-xs italic"
                         >
                             {#if activeFilter === 'hari_ini' && counts.incoming > 0}
                                 Tidak ada pesanan masuk untuk hari ini.
@@ -549,11 +599,11 @@
                     {#each filteredTickets.pesanan_masuk as ticket}
                         <!-- Ticket Card Sesuai Hirarki Pengambilan (Terpisah Atas-Bawah Bebas Tumpang Tindih) -->
                         <div
-                            class="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs hover:border-slate-300 transition-all space-y-2.5"
+                            class="rounded-xl border border-orange-200 bg-white p-3.5 shadow-xs hover:border-orange-300 transition-all space-y-2.5"
                         >
                             <!-- 1. Header Waktu & Tiket (Terpisah Atas - Bawah) -->
                             <div
-                                class="border-b border-slate-100 pb-2.5 space-y-2"
+                                class="border-b border-orange-100 pb-2.5 space-y-2"
                             >
                                 <!-- Baris Atas: Waktu Pengambilan & Nomor Tiket -->
                                 <div
@@ -561,11 +611,11 @@
                                 >
                                     <span
                                         class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold whitespace-nowrap {ticket.is_urgent
-                                            ? 'bg-amber-100 text-amber-950 border border-amber-300'
-                                            : 'bg-amber-50 text-amber-900 border border-amber-200/80'}"
+                                            ? 'bg-orange-100 text-orange-950 border border-orange-300'
+                                            : 'bg-orange-50 text-orange-900 border border-orange-200/80'}"
                                     >
                                         <i
-                                            class="ti ti-clock-filled text-amber-600 text-xs"
+                                            class="ti ti-clock-filled text-orange-600 text-xs"
                                         ></i>
                                         <span>{ticket.pickup_display}</span>
                                     </span>
@@ -690,8 +740,7 @@
                                 disabled={processingTicketId === ticket.id}
                                 onclick={() =>
                                     updateKitchenStatus(ticket.id, 'dimasak')}
-                                class="w-full inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-bold text-white shadow-xs transition-opacity hover:opacity-90 active:scale-95 disabled:opacity-50 cursor-pointer"
-                                style="background-color: {secondary};"
+                                class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-orange-600 hover:bg-orange-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors active:scale-95 disabled:opacity-50 cursor-pointer"
                             >
                                 {#if processingTicketId === ticket.id}
                                     <i class="ti ti-loader animate-spin text-sm"
@@ -707,34 +756,29 @@
                 </div>
             </div>
 
-            <!-- KOLOM 2: SEDANG DIMASAK -->
+            <!-- KOLOM 2: SEDANG DIMASAK (RED) -->
             <div
-                class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col min-h-[550px]"
+                class="rounded-xl border border-red-200/80 bg-slate-50/70 p-3.5 flex flex-col md:min-h-[550px]"
             >
-                <div
-                    class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200"
-                >
-                    <div class="flex items-center gap-2">
-                        <i class="ti ti-flame text-blue-600 text-base"></i>
-                        <span class="text-sm font-bold text-slate-900"
-                            >Sedang Dimasak</span
-                        >
-                        <span
-                            class="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-800 tabular-nums"
-                        >
-                            {filteredTickets.dimasak.length}
-                        </span>
-                    </div>
-                    <span
-                        class="text-[10px] font-semibold text-blue-600 uppercase tracking-wider animate-pulse"
-                        >Di Kompor</span
-                    >
-                </div>
+                {@render columnHeader(
+                    'dimasak',
+                    'ti-flame',
+                    'Sedang Dimasak',
+                    filteredTickets.dimasak.length,
+                    'Di Kompor',
+                    'text-red-600',
+                    'bg-red-100 text-red-800',
+                    'text-red-600 animate-pulse',
+                )}
 
-                <div class="space-y-3 flex-1 overflow-y-auto">
+                <div
+                    class="space-y-3 flex-1 overflow-y-auto {mobileAccordion.dimasak
+                        ? 'block'
+                        : 'hidden md:block'}"
+                >
                     {#if filteredTickets.dimasak.length === 0}
                         <div
-                            class="text-center py-16 text-slate-400 text-xs italic"
+                            class="text-center py-6 md:py-16 text-slate-400 text-xs italic"
                         >
                             Dapur sedang senggang
                         </div>
@@ -742,21 +786,21 @@
 
                     {#each filteredTickets.dimasak as ticket}
                         <div
-                            class="rounded-xl border border-blue-200 bg-white p-3.5 shadow-xs hover:border-blue-300 transition-all space-y-2.5"
+                            class="rounded-xl border border-red-200 bg-white p-3.5 shadow-xs hover:border-red-300 transition-all space-y-2.5"
                         >
                             <!-- 1. Header Waktu & Tiket (Terpisah Atas - Bawah) -->
                             <div
-                                class="border-b border-blue-100 pb-2.5 space-y-2"
+                                class="border-b border-red-100 pb-2.5 space-y-2"
                             >
                                 <!-- Baris Atas: Waktu Pengambilan & Nomor Tiket -->
                                 <div
                                     class="flex items-center justify-between gap-2"
                                 >
                                     <span
-                                        class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold whitespace-nowrap bg-blue-50 text-blue-900 border border-blue-200/80"
+                                        class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold whitespace-nowrap bg-red-50 text-red-900 border border-red-200/80"
                                     >
                                         <i
-                                            class="ti ti-clock-filled text-blue-600 text-xs"
+                                            class="ti ti-clock-filled text-red-600 text-xs"
                                         ></i>
                                         <span>{ticket.pickup_display}</span>
                                     </span>
@@ -833,7 +877,7 @@
                                     <div class="space-y-0.5">
                                         <div class="flex items-start gap-2">
                                             <span
-                                                class="font-black text-blue-900 text-sm tabular-nums w-6 shrink-0"
+                                                class="font-black text-red-900 text-sm tabular-nums w-6 shrink-0"
                                             >
                                                 {item.quantity}x
                                             </span>
@@ -872,8 +916,7 @@
                                         ticket.id,
                                         'siap_diambil',
                                     )}
-                                class="w-full inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-bold text-white shadow-xs transition-opacity hover:opacity-90 active:scale-95 disabled:opacity-50 cursor-pointer"
-                                style="background-color: {primary};"
+                                class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 hover:bg-red-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors active:scale-95 disabled:opacity-50 cursor-pointer"
                             >
                                 {#if processingTicketId === ticket.id}
                                     <i class="ti ti-loader animate-spin text-sm"
@@ -889,34 +932,29 @@
                 </div>
             </div>
 
-            <!-- KOLOM 3: SIAP DIAMBIL -->
+            <!-- KOLOM 3: SIAP DIAMBIL (GREEN) -->
             <div
-                class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col min-h-[550px]"
+                class="rounded-xl border border-green-200/80 bg-slate-50/70 p-3.5 flex flex-col md:min-h-[550px]"
             >
-                <div
-                    class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200"
-                >
-                    <div class="flex items-center gap-2">
-                        <i class="ti ti-package text-emerald-600 text-base"></i>
-                        <span class="text-sm font-bold text-slate-900"
-                            >Siap Diambil</span
-                        >
-                        <span
-                            class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800 tabular-nums"
-                        >
-                            {filteredTickets.siap_diambil.length}
-                        </span>
-                    </div>
-                    <span
-                        class="text-[10px] font-semibold text-emerald-600 uppercase tracking-wider"
-                        >Siap Saji</span
-                    >
-                </div>
+                {@render columnHeader(
+                    'siap_diambil',
+                    'ti-package',
+                    'Siap Diambil',
+                    filteredTickets.siap_diambil.length,
+                    'Siap Saji',
+                    'text-green-600',
+                    'bg-green-100 text-green-800',
+                    'text-green-600',
+                )}
 
-                <div class="space-y-3 flex-1 overflow-y-auto">
+                <div
+                    class="space-y-3 flex-1 overflow-y-auto {mobileAccordion.siap_diambil
+                        ? 'block'
+                        : 'hidden md:block'}"
+                >
                     {#if filteredTickets.siap_diambil.length === 0}
                         <div
-                            class="text-center py-16 text-slate-400 text-xs italic"
+                            class="text-center py-6 md:py-16 text-slate-400 text-xs italic"
                         >
                             Belum ada pesanan yang siap
                         </div>
@@ -924,21 +962,21 @@
 
                     {#each filteredTickets.siap_diambil as ticket}
                         <div
-                            class="rounded-xl border border-emerald-200 bg-white p-3.5 shadow-xs hover:border-emerald-300 transition-all space-y-2.5"
+                            class="rounded-xl border border-green-200 bg-white p-3.5 shadow-xs hover:border-green-300 transition-all space-y-2.5"
                         >
                             <!-- 1. Header Waktu & Tiket (Terpisah Atas - Bawah) -->
                             <div
-                                class="border-b border-emerald-100 pb-2.5 space-y-2"
+                                class="border-b border-green-100 pb-2.5 space-y-2"
                             >
                                 <!-- Baris Atas: Waktu Pengambilan & Nomor Tiket -->
                                 <div
                                     class="flex items-center justify-between gap-2"
                                 >
                                     <span
-                                        class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold whitespace-nowrap bg-emerald-50 text-emerald-900 border border-emerald-200/80"
+                                        class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold whitespace-nowrap bg-green-50 text-green-900 border border-green-200/80"
                                     >
                                         <i
-                                            class="ti ti-clock-filled text-emerald-600 text-xs"
+                                            class="ti ti-clock-filled text-green-600 text-xs"
                                         ></i>
                                         <span>{ticket.pickup_display}</span>
                                     </span>
@@ -971,7 +1009,7 @@
                                     class="flex items-center justify-between gap-2"
                                 >
                                     <span
-                                        class="inline-flex items-center gap-1 rounded-md bg-emerald-100/80 text-emerald-800 px-2 py-0.5 text-[10px] font-bold"
+                                        class="inline-flex items-center gap-1 rounded-md bg-green-100/80 text-green-800 px-2 py-0.5 text-[10px] font-bold"
                                     >
                                         Siap Diambil
                                     </span>
@@ -1008,7 +1046,7 @@
                                     <div class="space-y-0.5">
                                         <div class="flex items-start gap-2">
                                             <span
-                                                class="font-black text-emerald-900 text-sm tabular-nums w-6 shrink-0"
+                                                class="font-black text-green-900 text-sm tabular-nums w-6 shrink-0"
                                             >
                                                 {item.quantity}x
                                             </span>
@@ -1044,10 +1082,10 @@
                                     type="button"
                                     onclick={() =>
                                         sendWhatsAppReadyNotice(ticket)}
-                                    class="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer"
+                                    class="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-green-300 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-100 transition-colors cursor-pointer"
                                 >
                                     <i
-                                        class="ti ti-brand-whatsapp text-sm text-emerald-600"
+                                        class="ti ti-brand-whatsapp text-sm text-green-600"
                                     ></i>
                                     <span>Kabari Pembeli via WA</span>
                                 </button>
@@ -1059,7 +1097,7 @@
                                 disabled={processingTicketId === ticket.id}
                                 onclick={() =>
                                     updateKitchenStatus(ticket.id, 'selesai')}
-                                class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition-opacity hover:opacity-90 active:scale-95 disabled:opacity-50 cursor-pointer"
+                                class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-green-600 hover:bg-green-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors active:scale-95 disabled:opacity-50 cursor-pointer"
                             >
                                 {#if processingTicketId === ticket.id}
                                     <i class="ti ti-loader animate-spin text-sm"
@@ -1075,34 +1113,29 @@
                 </div>
             </div>
 
-            <!-- KOLOM 4: SELESAI HARI INI -->
+            <!-- KOLOM 4: SELESAI HARI INI (BLUE) -->
             <div
-                class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col min-h-[550px]"
+                class="rounded-xl border border-blue-200/80 bg-slate-50/70 p-3.5 flex flex-col md:min-h-[550px]"
             >
-                <div
-                    class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200"
-                >
-                    <div class="flex items-center gap-2">
-                        <i class="ti ti-check text-slate-600 text-base"></i>
-                        <span class="text-sm font-bold text-slate-900"
-                            >Selesai</span
-                        >
-                        <span
-                            class="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-bold text-slate-700 tabular-nums"
-                        >
-                            {filteredTickets.selesai.length}
-                        </span>
-                    </div>
-                    <span
-                        class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider"
-                        >Riwayat</span
-                    >
-                </div>
+                {@render columnHeader(
+                    'selesai',
+                    'ti-check',
+                    'Selesai',
+                    filteredTickets.selesai.length,
+                    'Riwayat',
+                    'text-blue-600',
+                    'bg-blue-100 text-blue-800',
+                    'text-blue-600',
+                )}
 
-                <div class="space-y-2.5 flex-1 overflow-y-auto">
+                <div
+                    class="space-y-2.5 flex-1 overflow-y-auto {mobileAccordion.selesai
+                        ? 'block'
+                        : 'hidden md:block'}"
+                >
                     {#if filteredTickets.selesai.length === 0}
                         <div
-                            class="text-center py-16 text-slate-400 text-xs italic"
+                            class="text-center py-6 md:py-16 text-slate-400 text-xs italic"
                         >
                             Belum ada pesanan selesai
                         </div>
@@ -1110,16 +1143,17 @@
 
                     {#each filteredTickets.selesai as ticket}
                         <div
-                            class="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs opacity-90 hover:opacity-100 transition-opacity text-xs space-y-2"
+                            class="rounded-xl border border-blue-200 bg-white p-3.5 shadow-xs hover:border-blue-300 opacity-95 hover:opacity-100 transition-all text-xs space-y-2"
                         >
                             <!-- Tanggal & Jam Pengambilan -->
                             <div
                                 class="flex items-center justify-between text-[11px]"
                             >
-                                <span class="font-bold text-slate-700"
+                                <span
+                                    class="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200/80 px-2 py-0.5 font-bold text-blue-900"
                                     >{ticket.pickup_display}</span
                                 >
-                                <span class="font-mono text-slate-400"
+                                <span class="font-mono text-slate-500"
                                     >#{ticket.short_code}</span
                                 >
                             </div>
@@ -1128,7 +1162,7 @@
                                 {ticket.customer_name}
                             </p>
                             <!-- Divider -->
-                            <div class="border-t border-slate-100"></div>
+                            <div class="border-t border-blue-100"></div>
                             <!-- Detail Item -->
                             <p class="text-[11px] text-slate-600 truncate">
                                 {ticket.items

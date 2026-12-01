@@ -6,6 +6,7 @@
     import Select from '@/components/ui/Select.svelte';
     import Toggle from '@/components/ui/Toggle.svelte';
     import { fade, slide } from 'svelte/transition';
+    import { untrack } from 'svelte';
     import { bulkDelete as courierBulkDelete } from '@/routes/admin/master-data/couriers';
 
     let {
@@ -42,14 +43,16 @@
     let isDeleteRestoCourierModalOpen = $state(false);
     let targetCourierForDelete = $state<any>(null);
 
-    const restoCourierForm = useForm({
-        name: '',
-        email: '',
-        phone_number: '',
-        password: '',
-        resto_id: currentRestoId || '',
-        is_active: true,
-    });
+    const restoCourierForm = useForm(
+        untrack(() => ({
+            name: '',
+            email: '',
+            phone_number: '',
+            password: '',
+            resto_id: currentRestoId || '',
+            is_active: true,
+        })),
+    );
 
     const resetPasswordForm = useForm({
         password: '',
@@ -246,31 +249,37 @@
         is_active: true,
     });
 
-    const storeCourierForm = useForm({
-        store_courier_enabled:
-            settings.store_courier_enabled === 'true' ||
-            settings.store_courier_enabled === true ||
-            settings.store_courier_enabled === '1',
-        store_courier_type: settings.store_courier_type || 'flat',
-        store_courier_flat_fee: Number(settings.store_courier_flat_fee || 0),
-        store_courier_per_km_fee: Number(settings.store_courier_per_km_fee || 0),
-        store_courier_max_radius: Number(settings.store_courier_max_radius || 50),
-        store_courier_round_up:
-            settings.store_courier_round_up === 'true' ||
-            settings.store_courier_round_up === true ||
-            settings.store_courier_round_up === '1',
-        store_courier_tiered_rates: (() => {
-            if (Array.isArray(settings.store_courier_tiered_rates)) {
-                return settings.store_courier_tiered_rates;
-            }
-            if (typeof settings.store_courier_tiered_rates === 'string') {
-                try {
-                    return JSON.parse(settings.store_courier_tiered_rates);
-                } catch (e) {}
-            }
-            return [];
-        })(),
-    });
+    function buildStoreCourierDefaults(source: any) {
+        let tieredRates: any[] = [];
+        if (Array.isArray(source?.store_courier_tiered_rates)) {
+            tieredRates = source.store_courier_tiered_rates;
+        } else if (typeof source?.store_courier_tiered_rates === 'string') {
+            try {
+                tieredRates = JSON.parse(source.store_courier_tiered_rates);
+            } catch (e) {}
+        }
+
+        const isTruthyFlag = (val: any) =>
+            val === 'true' || val === true || val === '1';
+
+        return {
+            store_courier_enabled: isTruthyFlag(source?.store_courier_enabled),
+            store_courier_type: source?.store_courier_type || 'flat',
+            store_courier_flat_fee: Number(source?.store_courier_flat_fee || 0),
+            store_courier_per_km_fee: Number(
+                source?.store_courier_per_km_fee || 0,
+            ),
+            store_courier_max_radius: Number(
+                source?.store_courier_max_radius || 50,
+            ),
+            store_courier_round_up: isTruthyFlag(source?.store_courier_round_up),
+            store_courier_tiered_rates: tieredRates,
+        };
+    }
+
+    const storeCourierForm = useForm(
+        untrack(() => buildStoreCourierDefaults(settings)),
+    );
 
     function addCourierTier() {
         storeCourierForm.store_courier_tiered_rates = [

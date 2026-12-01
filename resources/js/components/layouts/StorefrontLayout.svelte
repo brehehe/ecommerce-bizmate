@@ -5777,146 +5777,134 @@
             class="max-w-md mx-auto px-2 h-16 flex items-center justify-around relative"
         >
             {#if isFoodPick}
-                <!-- FOODPICK MODE: Beranda, Cek Pesanan, Keranjang (Center), Chat Admin, Akun -->
-                <!-- 1. Beranda / Direktori -->
-                <Link
-                    href="/"
-                    class="flex flex-col items-center justify-center w-full h-full text-center transition-all duration-200 group relative"
-                >
-                    <div class="relative flex flex-col items-center">
-                        <i
-                            class="ti ti-tools-kitchen text-xl transition-transform duration-200 group-active:scale-90 {activePath ===
-                            '/'
-                                ? 'scale-110 font-bold'
-                                : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-800'}"
-                            style={activePath === '/'
-                                ? `color: ${primary}`
-                                : ''}
-                        ></i>
-                        <span
-                            class="text-[10px] font-bold mt-0.5 transition-colors duration-200 {activePath ===
-                            '/'
-                                ? ''
-                                : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-800'}"
-                            style={activePath === '/'
-                                ? `color: ${primary}`
-                                : ''}
-                        >
-                            Direktori
-                        </span>
-                        {#if activePath === '/'}
-                            <span
-                                class="absolute -bottom-1.5 w-1 h-1 rounded-full"
-                                style="background-color: {primary};"
-                            ></span>
-                        {/if}
-                    </div>
-                </Link>
-
-                <!-- 2. Cek Pesanan -->
                 {@const isOrderActive =
                     activePath.startsWith('/cek-pesanan') ||
                     activePath.startsWith('/order-tracking') ||
                     activePath.startsWith('/transactions')}
+                {@const isCartActive =
+                    activePath.startsWith('/cart') ||
+                    activePath.startsWith('/checkout')}
+                {@const isProfileActive = activePath.startsWith('/profile')}
+                {@const isDirectoryActive =
+                    !isOrderActive &&
+                    !isCartActive &&
+                    !isProfileActive &&
+                    (activePath === '/' ||
+                        page.component === 'Storefront/SellerStore' ||
+                        page.component === 'Storefront/Home')}
+                {#snippet foodPickTabContent(
+                    icon: string,
+                    label: string,
+                    isActive: boolean,
+                    badgeCount: number = 0,
+                )}
+                    {#if isActive}
+                        <div
+                            class="absolute -top-5 flex flex-col items-center pointer-events-none"
+                        >
+                            <div class="relative">
+                                <div
+                                    class="w-13 h-13 rounded-full p-0.5 shadow-xl transition-all duration-300 group-hover:scale-105 group-active:scale-95 flex items-center justify-center border-4 border-white dark:border-slate-900"
+                                    style="background: linear-gradient(135deg, {primary}, {secondary});"
+                                >
+                                    <i
+                                        class="ti {icon} text-2xl text-white font-black"
+                                    ></i>
+                                </div>
+                                {#if badgeCount > 0}
+                                    <span
+                                        class="absolute -top-1 -right-1 px-1.5 min-w-[18px] h-[18px] bg-red-500 text-white font-black text-[9px] rounded-full flex items-center justify-center shadow-md border-2 border-white dark:border-slate-900 animate-pulse"
+                                    >
+                                        {badgeCount > 99 ? '99+' : badgeCount}
+                                    </span>
+                                {/if}
+                            </div>
+                            <span
+                                class="text-[10px] font-black mt-0.5 tracking-tight whitespace-nowrap"
+                                style="color: {primary};"
+                            >
+                                {label}
+                            </span>
+                        </div>
+                    {:else}
+                        <div class="relative flex flex-col items-center">
+                            <div
+                                class="relative inline-flex items-center justify-center"
+                            >
+                                <i
+                                    class="ti {icon} text-xl transition-transform duration-200 group-active:scale-90 text-slate-500 dark:text-slate-400 group-hover:text-slate-800 dark:group-hover:text-slate-200"
+                                ></i>
+                                {#if badgeCount > 0}
+                                    <span
+                                        class="absolute -top-1.5 -right-2.5 px-1 min-w-[16px] h-[16px] bg-red-500 text-white font-black text-[9px] rounded-full flex items-center justify-center shadow-sm border-[1.5px] border-white dark:border-slate-900"
+                                    >
+                                        {badgeCount > 99 ? '99+' : badgeCount}
+                                    </span>
+                                {/if}
+                            </div>
+                            <span
+                                class="text-[10px] font-bold mt-0.5 transition-colors duration-200 text-slate-500 dark:text-slate-400 group-hover:text-slate-800 dark:group-hover:text-slate-200 whitespace-nowrap"
+                            >
+                                {label}
+                            </span>
+                        </div>
+                    {/if}
+                {/snippet}
+
+                <!-- FOODPICK MODE: Direktori, Cek Pesanan, Keranjang, Profile -->
+                <!-- 1. Beranda / Direktori -->
+                <Link
+                    href="/"
+                    class="flex flex-col items-center justify-center w-full h-full text-center transition-all duration-200 group relative"
+                    aria-label="Direktori"
+                >
+                    {@render foodPickTabContent(
+                        'ti-tools-kitchen',
+                        'Direktori',
+                        isDirectoryActive,
+                    )}
+                </Link>
+
+                <!-- 2. Cek Pesanan -->
                 <Link
                     href="/cek-pesanan"
                     prefetch
                     class="flex flex-col items-center justify-center w-full h-full text-center transition-all duration-200 group relative"
+                    aria-label="Cek Pesanan"
                 >
-                    <div class="relative flex flex-col items-center">
-                        <i
-                            class="ti ti-receipt-2 text-xl transition-transform duration-200 group-active:scale-90 {isOrderActive
-                                ? 'scale-110 font-bold'
-                                : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-800'}"
-                            style={isOrderActive ? `color: ${primary}` : ''}
-                        ></i>
-                        <span
-                            class="text-[10px] font-bold mt-0.5 transition-colors duration-200 {isOrderActive
-                                ? ''
-                                : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-800'}"
-                            style={isOrderActive ? `color: ${primary}` : ''}
-                        >
-                            Cek Pesanan
-                        </span>
-                        {#if isOrderActive}
-                            <span
-                                class="absolute -bottom-1.5 w-1 h-1 rounded-full"
-                                style="background-color: {primary};"
-                            ></span>
-                        {/if}
-                    </div>
+                    {@render foodPickTabContent(
+                        'ti-receipt-2',
+                        'Cek Pesanan',
+                        isOrderActive,
+                    )}
                 </Link>
 
-                <!-- 3. CENTER BUTTON: Keranjang / Keranjang Belanja -->
+                <!-- 3. Keranjang / Nampan -->
                 <button
                     type="button"
                     onclick={goToCart}
-                    class="flex flex-col items-center justify-center w-full h-full group relative cursor-pointer"
+                    class="flex flex-col items-center justify-center w-full h-full text-center transition-all duration-200 group relative cursor-pointer"
                     aria-label="Keranjang Belanja"
                 >
-                    <div class="absolute -top-5 flex flex-col items-center">
-                        <div class="relative">
-                            <div
-                                class="w-13 h-13 rounded-full p-0.5 shadow-xl transition-all duration-300 group-hover:scale-105 group-active:scale-95 flex items-center justify-center border-4 border-white dark:border-slate-900"
-                                style="background: linear-gradient(135deg, {primary}, {secondary});"
-                            >
-                                <i
-                                    class="ti ti-shopping-cart text-2xl text-white font-black"
-                                ></i>
-                            </div>
-                            {#if localCartCount > 0}
-                                <span
-                                    class="absolute -top-1 -right-1 px-1.5 py-0.2 min-w-[18px] h-[18px] bg-red-500 text-white font-black text-[9px] rounded-full flex items-center justify-center shadow-md border-2 border-white dark:border-slate-900 animate-pulse"
-                                >
-                                    {localCartCount > 99
-                                        ? '99+'
-                                        : localCartCount}
-                                </span>
-                            {/if}
-                        </div>
-                        <span
-                            class="text-[10px] font-black text-slate-800 dark:text-slate-200 mt-0.5 tracking-tight group-hover:text-primary"
-                        >
-                            Keranjang
-                        </span>
-                    </div>
+                    {@render foodPickTabContent(
+                        'ti-shopping-cart',
+                        'Keranjang',
+                        isCartActive,
+                        localCartCount,
+                    )}
                 </button>
 
-                <!-- 5. Profile -->
+                <!-- 4. Profile -->
                 <Link
                     href="/profile"
                     class="flex flex-col items-center justify-center w-full h-full text-center transition-all duration-200 group relative"
+                    aria-label="Profile"
                 >
-                    <div class="relative flex flex-col items-center">
-                        <i
-                            class="ti ti-user text-xl transition-transform duration-200 group-active:scale-90 {activePath.startsWith(
-                                '/profile',
-                            )
-                                ? 'scale-110 font-bold'
-                                : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-800'}"
-                            style={activePath.startsWith('/profile')
-                                ? `color: ${primary}`
-                                : ''}
-                        ></i>
-                        <span
-                            class="text-[10px] font-bold mt-0.5 transition-colors duration-200 {activePath.startsWith(
-                                '/profile',
-                            )
-                                ? ''
-                                : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-800'}"
-                            style={activePath.startsWith('/profile')
-                                ? `color: ${primary}`
-                                : ''}
-                        >
-                            Profile
-                        </span>
-                        {#if activePath.startsWith('/profile')}
-                            <span
-                                class="absolute -bottom-1.5 w-1 h-1 rounded-full"
-                                style="background-color: {primary};"
-                            ></span>
-                        {/if}
-                    </div>
+                    {@render foodPickTabContent(
+                        'ti-user',
+                        'Profile',
+                        isProfileActive,
+                    )}
                 </Link>
             {:else if isSellerMode}
                 <!-- CONCEPT 1: IS_SELLER = TRUE (ORDER: Beranda, Toko Saya, Jual (Center), Pesan, Profile) -->
